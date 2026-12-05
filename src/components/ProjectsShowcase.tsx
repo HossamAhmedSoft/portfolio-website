@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Image from "next/image";
-import { featuredProjects, Project } from "@/data/projects";
+import Link from "next/link";
+import { featuredProjects, selectedProjectCount, Project } from "@/data/projects";
+import { projectExplanations } from "@/data/plain-language";
 import { ProjectModal } from "./ProjectModal";
 import { 
   ExternalLink, 
-  Layers, 
   ArrowUpRight, 
-  CheckCircle2, 
   Code,
   Filter,
   Search,
@@ -23,7 +23,9 @@ export function ProjectsShowcase() {
   const { t, isAr } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedOnly, setSelectedOnly] = useState(false);
   const [activeModalProject, setActiveModalProject] = useState<Project | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const categories = [
     { key: "All", label: t.projects.categories.all },
@@ -32,7 +34,7 @@ export function ProjectsShowcase() {
     { key: "Embedded & IoT", label: t.projects.categories.embedded },
     { key: "Systems & C++", label: t.projects.categories.systems },
     { key: "Cryptography", label: t.projects.categories.crypto },
-  ];
+  ].filter((category) => category.key === "All" || featuredProjects.some((project) => project.category === category.key));
 
   const getLocalizedCategory = (catKey: string) => {
     const found = categories.find((c) => c.key === catKey);
@@ -44,14 +46,20 @@ export function ProjectsShowcase() {
     if (status === "Production Ready") return "جاهز للإنتاج";
     if (status === "Verified Prototype") return "نموذج معتمد";
     if (status === "Active Case Study") return "دراسة حالة نشطة";
+    if (status === "Engineering Prototype") return "نموذج هندسي";
+    if (status === "Educational Tool") return "أداة تعليمية";
     return status;
   };
 
   const filteredProjects = featuredProjects.filter((p) => {
+    if (selectedOnly && !p.highlight) return false;
     const matchesCategory = selectedCategory === "All" || p.category === selectedCategory;
     const q = searchQuery.toLowerCase().trim();
     if (!q) return matchesCategory;
     const matchesSearch = 
+      Object.values(projectExplanations[p.id] ?? {}).some((copy) =>
+        `${copy.title} ${copy.description} ${copy.contribution}`.toLowerCase().includes(q)
+      ) ||
       p.title.toLowerCase().includes(q) ||
       p.headline.toLowerCase().includes(q) ||
       p.ar.title.toLowerCase().includes(q) ||
@@ -60,21 +68,24 @@ export function ProjectsShowcase() {
       p.caseStudy.problem.toLowerCase().includes(q) ||
       p.caseStudy.individualContribution.toLowerCase().includes(q) ||
       p.ar.caseStudy.problem.toLowerCase().includes(q) ||
-      p.ar.caseStudy.individualContribution.toLowerCase().includes(q);
+      p.ar.caseStudy.individualContribution.toLowerCase().includes(q) ||
+      Boolean(p.highlight?.focus.toLowerCase().includes(q)) ||
+      Boolean(p.highlight?.ar.focus.toLowerCase().includes(q));
     return matchesCategory && matchesSearch;
   });
 
   const handleResetFilters = () => {
     setSelectedCategory("All");
     setSearchQuery("");
+    setSelectedOnly(false);
   };
 
   return (
-    <section id="projects" className="py-20 bg-white dark:bg-[#080B11] text-start">
+    <section id="projects" className="obs-projects py-20 bg-white dark:bg-[#080B11] text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+        <div className="obs-section-heading flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800 mb-3">
               <Code className="w-3.5 h-3.5 text-sky-500" />
@@ -89,31 +100,56 @@ export function ProjectsShowcase() {
           </div>
 
           {/* Results Badge */}
-          <div className="font-mono text-xs text-slate-600 dark:text-slate-400 shrink-0">
+          <div className="font-mono text-xs text-slate-600 dark:text-slate-400 shrink-0" aria-live="polite" aria-atomic="true">
             {t.projects.showing} <strong className="text-sky-600 dark:text-sky-400 font-bold">{filteredProjects.length}</strong> {t.projects.of} {featuredProjects.length} {t.projects.projectsText}
           </div>
         </div>
 
         {/* Search & Filter Control Bar */}
-        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 mb-10 space-y-4">
+        <div className="obs-project-controls p-4 rounded bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 mb-10 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label={isAr ? "مجموعة المشاريع" : "Project collection"}>
+              {[false, true].map((onlySelected) => (
+                <button
+                  key={String(onlySelected)}
+                  type="button"
+                  aria-pressed={selectedOnly === onlySelected}
+                  onClick={() => setSelectedOnly(onlySelected)}
+                  className={`px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${
+                    selectedOnly === onlySelected
+                      ? "bg-sky-500 text-white"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  {onlySelected
+                    ? `${isAr ? "المشاريع المختارة" : "Selected work"} (${selectedProjectCount})`
+                    : `${isAr ? "كل المشاريع" : "All projects"} (${featuredProjects.length})`}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              {isAr ? "الفكرة ودوري فيها أولًا، والتفاصيل التقنية متاحة تحت كل مشروع." : "Start with the idea and my role. Open the technical details to learn more."}
+            </p>
+          </div>
           
           {/* Top Row: Search Input */}
           <div className="relative">
             <Search className={`absolute ${isAr ? "right-3.5" : "left-3.5"} top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400`} />
             <input 
+              ref={searchRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.projects.searchPlaceholder}
               aria-label={t.projects.searchPlaceholder || "Search projects by title, stack, or keywords"}
-              className={`w-full ${isAr ? "pr-10 pl-10" : "pl-10 pr-10"} py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500`}
+              className="w-full ps-10 pe-14 py-2.5 rounded-xl text-base bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
             {searchQuery && (
               <button 
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => { setSearchQuery(""); searchRef.current?.focus(); }}
                 aria-label="Clear search input"
-                className={`absolute ${isAr ? "left-3.5" : "right-3.5"} top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-700 dark:hover:text-white rounded cursor-pointer`}
+                className="absolute end-0.5 top-1/2 -translate-y-1/2 min-w-11 min-h-11 inline-flex items-center justify-center text-slate-500 hover:text-slate-700 dark:hover:text-white rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -131,6 +167,7 @@ export function ProjectsShowcase() {
                 key={cat.key}
                 type="button"
                 onClick={() => setSelectedCategory(cat.key)}
+                aria-pressed={selectedCategory === cat.key}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   selectedCategory === cat.key
                     ? "bg-sky-500 text-white shadow-sm shadow-sky-500/25"
@@ -165,38 +202,54 @@ export function ProjectsShowcase() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="obs-project-grid grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredProjects.map((project) => {
               const pData = isAr ? project.ar : project;
+              const explanation = projectExplanations[project.id]?.[isAr ? "ar" : "en"];
+              const highlightData = isAr ? project.highlight?.ar : project.highlight;
               return (
                 <div
                   key={project.id}
-                  className="group flex flex-col justify-between rounded-2xl bg-slate-50/70 dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800/90 hover:border-sky-500/60 dark:hover:border-sky-500/60 shadow-sm hover:shadow-xl hover:shadow-sky-500/5 transition-all duration-300 overflow-hidden"
+                  id={`project-${project.id}`}
+                  data-selected={Boolean(highlightData)}
+                  data-featured={project.id === "hr-management-platform"}
+                  className="obs-project-card group flex flex-col justify-between rounded bg-slate-50/70 dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800/90 hover:border-sky-500/60 dark:hover:border-sky-500/60 transition-colors duration-300 overflow-hidden"
                 >
+                  <div className="obs-project-folio" aria-hidden="true">
+                    <span>{isAr ? "مشروع" : "PROJECT"} <span className="obs-project-number">{String(featuredProjects.findIndex((item) => item.id === project.id) + 1).padStart(2, "0")}</span></span>
+                    <span>{highlightData ? (isAr ? "من الأعمال المختارة" : "SELECTED WORK") : (isAr ? "ملف المشروع" : "PROJECT FILE")}</span>
+                  </div>
                   {/* Optional Screenshot Banner */}
                   {project.thumbnailUrl && (
-                    <div className="relative aspect-16/9 overflow-hidden bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+                    <div className="obs-project-mat">
+                    <div className="obs-project-image relative aspect-16/9 overflow-hidden bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                       <Image 
                         src={project.thumbnailUrl} 
                         alt={pData.title}
                         fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        sizes={project.id === "hr-management-platform" ? "(max-width: 1023px) 100vw, 60vw" : "(max-width: 767px) 100vw, 50vw"}
                         loading="lazy"
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="object-cover object-top group-hover:scale-[1.018] transition-transform duration-300"
                       />
                       <div className={`absolute top-3 ${isAr ? "right-3" : "left-3"} px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-black/70 text-sky-300 border border-sky-400/30 backdrop-blur-xs z-10`}>
                         {getLocalizedStatus(project.status)}
                       </div>
                     </div>
+                    </div>
                   )}
 
                   {/* Card Content Body */}
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="obs-project-body p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/80">
                           {getLocalizedCategory(project.category)}
                         </span>
+                        {highlightData && (
+                          <span className="text-[11px] font-mono text-sky-600 dark:text-sky-300">
+                            {isAr ? "مختار" : "Selected"}
+                          </span>
+                        )}
                         {!project.thumbnailUrl && (
                           <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
                             {getLocalizedStatus(project.status)}
@@ -204,20 +257,45 @@ export function ProjectsShowcase() {
                         )}
                       </div>
 
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-sky-500 dark:group-hover:text-sky-400 transition-colors">
-                        {pData.title}
+                      <h3 className="obs-project-title text-lg font-bold text-slate-900 dark:text-white group-hover:text-sky-500 dark:group-hover:text-sky-400 transition-colors">
+                        <Link href={`/projects/${project.id}`} className="hover:underline underline-offset-4">
+                          {explanation?.title ?? pData.title}
+                        </Link>
                       </h3>
 
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
-                        {pData.headline}
+                      <p className="obs-project-description text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {explanation?.description ?? pData.headline}
                       </p>
 
-                      {/* What I Implemented (Factual summary) */}
-                      <div className="p-3 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1">
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
-                          {t.projects.whatIImplemented}
+                      <div className="obs-project-contribution py-4 border-y border-slate-200/60 dark:border-slate-800/60 space-y-1">
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{explanation?.contributionLabel ?? t.projects.whatIImplemented}</div>
+                        <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                          {explanation?.contribution ?? pData.caseStudy.individualContribution}
+                        </p>
+                      </div>
+
+                      <details className="obs-disclosure">
+                        <summary>{isAr ? "التفاصيل التقنية" : "Technical details"}<span className="sr-only"> — {explanation?.title ?? pData.title}</span></summary>
+                        <div className="obs-disclosure-content space-y-4">
+                          <p className="text-sm font-semibold">{pData.title}</p>
+                          <p className="text-sm leading-relaxed">{pData.headline}</p>
+                      {highlightData && (
+                        <div className="border-s-2 border-sky-500/50 ps-3 space-y-1">
+                          <div className="text-[10px] font-mono uppercase tracking-wider text-sky-600 dark:text-sky-300">
+                            {isAr ? "سبب الاختيار" : "Why this project"} · {highlightData.focus}
+                          </div>
+                          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                            {highlightData.reason}
+                          </p>
                         </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-200 line-clamp-3 leading-relaxed">
+                      )}
+
+                      {/* What I Implemented (Factual summary) */}
+                      <div className="obs-project-contribution py-4 border-y border-slate-200/60 dark:border-slate-800/60 space-y-1">
+                        <div className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+                          {isAr ? "تفاصيل التنفيذ" : "Implementation details"}
+                        </div>
+                        <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                           {pData.caseStudy.individualContribution}
                         </p>
                       </div>
@@ -233,10 +311,12 @@ export function ProjectsShowcase() {
                           </span>
                         ))}
                       </div>
+                        </div>
+                      </details>
                     </div>
 
                     {/* Card Bottom Actions */}
-                    <div className="pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between gap-2">
+                    <div className="pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center justify-between gap-2">
                       <button
                         onClick={() => setActiveModalProject(project)}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
@@ -245,7 +325,7 @@ export function ProjectsShowcase() {
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-3">
                         {project.githubUrl && (
                           project.isPrivateRepo ? (
                             <span
@@ -261,9 +341,10 @@ export function ProjectsShowcase() {
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`View ${project.title} on GitHub`}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                              className="gap-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
                             >
-                              <GithubIcon className="w-4 h-4" />
+                               <GithubIcon className="w-4 h-4" />
+                               <span>GitHub</span>
                             </a>
                           )
                         )}
@@ -273,9 +354,10 @@ export function ProjectsShowcase() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Open demo for ${project.title}`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                            className="gap-1.5 rounded-lg text-xs font-medium text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-white transition-colors"
                           >
-                            <ExternalLink className="w-4 h-4" />
+                             <ExternalLink className="w-4 h-4" />
+                             <span>{isAr ? "العرض المباشر" : "Live demo"}</span>
                           </a>
                         )}
                       </div>

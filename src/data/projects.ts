@@ -16,6 +16,16 @@ export interface ProjectLocalized {
   caseStudy: ProjectCaseStudy;
 }
 
+export interface ProjectHighlight {
+  rank: number;
+  focus: string;
+  reason: string;
+  ar: {
+    focus: string;
+    reason: string;
+  };
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -23,16 +33,19 @@ export interface Project {
   headline: string;
   description: string;
   technologies: string[];
-  status: "Production Ready" | "Verified Prototype" | "Active Case Study";
+  status: "Production Ready" | "Verified Prototype" | "Active Case Study" | "Engineering Prototype" | "Educational Tool";
   githubUrl: string;
   liveUrl?: string;
   thumbnailUrl?: string;
+  thumbnailAlt?: string;
+  author?: { type: "Person" | "Organization"; name: string; url?: string };
   isPrivateRepo?: boolean;
+  highlight?: ProjectHighlight;
   caseStudy: ProjectCaseStudy;
   ar: ProjectLocalized;
 }
 
-export const featuredProjects: Project[] = [
+const projectCatalog: Project[] = [
   {
     id: "troy-firebot",
     title: "Troy FireBot — Autonomous IoT Firefighting Robot",
@@ -102,138 +115,79 @@ export const featuredProjects: Project[] = [
     }
   },
   {
-    id: "employee-management-api",
-    title: "Enterprise Employee & Department Management REST API",
-    category: "Backend & APIs",
-    headline: "Production-grade Spring Boot 3 enterprise REST API with Spring Security 6, stateless JWT authentication, and Oracle SQL persistence.",
-    description: "Robust enterprise backend governing multi-department organizational structures, employee lifecycle records, role-based access control, and leave request workflows.",
-    technologies: ["Java 21 LTS", "Spring Boot 3", "Spring Security 6", "JWT", "Hibernate / JPA", "Oracle SQL", "HikariCP", "Maven"],
-    status: "Production Ready",
-    githubUrl: "https://github.com/HossamAhmedSoft/employee-management-api",
-    thumbnailUrl: "/projects/employee-management-api/dashboard.jpg",
-    caseStudy: {
-      problem: "Mid-to-large organizations require secure, auditable, and resilient APIs for personnel lifecycle management with strict segregation of duties between HR personnel, departmental managers, and administrative executives.",
-      architecture: "Layered Spring Boot clean architecture: Controller layer exposes standardized REST endpoints; Service layer enforces business validation and transaction boundaries; Repository layer utilizes Spring Data JPA with HikariCP connection pooling; Security filter chain handles stateless JWT verification.",
-      individualContribution: "Designed domain models, engineered relational schema for Oracle SQL, implemented custom JWT authentication filter chain, and wrote comprehensive unit and integration tests.",
-      technologyChoices: "Chose Java 21 LTS and Spring Boot 3 for enterprise reliability and modern language features; Oracle SQL for ACID transaction compliance; HikariCP for high-throughput connection management.",
-      keyFeatures: [
-        "Role-Based Access Control (RBAC) with ROLE_ADMIN and ROLE_USER authorities",
-        "Stateless token lifecycle: cryptographic signing, claims extraction, and expiration enforcement",
-        "Department-level employee indexing and hierarchical reporting structures",
-        "Automated request validation with centralized exception handling and uniform API error responses",
-        "Transactional leave request approval pipelines with state history",
-        "Optimized database indexing and paging for high-volume personnel queries"
-      ],
-      challengesAndSolutions: [
-        {
-          challenge: "Securing fine-grained endpoints without incurring redundant database lookups on every HTTP request.",
-          solution: "Constructed custom JWT token claims embedding user permissions, verified via a stateless filter without repetitive user database hits."
-        },
-        {
-          challenge: "Preventing accidental cascading deletes of departments containing active personnel records.",
-          solution: "Enforced strict foreign key constraints in Oracle SQL backed by pre-delete validation logic in the service layer."
-        }
-      ],
-      securityAndTesting: "Spring Security 6 with CSRF disabled for stateless JWT, password hashing via BCrypt (12 rounds). Verified with Apache Maven clean build (`mvnw test-compile`) on Java 21 LTS.",
-      statusAndLimitations: "Core REST API complete and verified. Ready for containerized deployment with Docker."
-    },
-    ar: {
-      title: "الواجهة البرمجية المؤسسية لإدارة الموظفين والأقسام (REST API)",
-      headline: "نظام خلفي إنتاجي مبني بـ Spring Boot 3 و Java 21 LTS مع تأمين Spring Security 6، ومصادقة JWT، وقاعدة بيانات Oracle SQL.",
-      description: "نظام خلفي مؤسسي متكامل لإدارة الهياكل التنظيمية متعددة الأقسام، وسجلات الموظفين، والتحكم في الصلاحيات حسب الدور (RBAC)، ومسارات اعتماد الإجازات.",
-      caseStudy: {
-        problem: "تحتاج المؤسسات المتوسطة والكبيرة إلى واجهات برمجية آمنة وقابلة للتدقيق لإدارة شؤون الموظفين مع فصل صارم للصلاحيات بين مسؤولي الموارد البشرية ومديري الأقسام.",
-        architecture: "معمارية طبقية نظيفة بـ Spring Boot: طبقة Controller لنقاط النهاية القياسية، وطبقة Service لقواعد العمل وإدارة المعاملات، وطبقة Repository عبر Spring Data JPA و HikariCP، مع سلسلة فلاتر أمان JWT عديمة الحالة.",
-        individualContribution: "تصميم نماذج البيانات والمخطط العلائقي لقاعدة بيانات Oracle SQL، وبناء سلسلة فلاتر مصادقة JWT المخصصة، وكتابة اختبارات الوحدة والتكامل الشاملة.",
-        technologyChoices: "اختيار Java 21 LTS و Spring Boot 3 للاعتمادية المؤسسية، وقاعدة بيانات Oracle SQL لضمان معاملات ACID، ومجمع اتصالات HikariCP للأداء العالي.",
-        keyFeatures: [
-          "تحكم صارم في الصلاحيات المبنية على الأدوار (RBAC) لـ ROLE_ADMIN و ROLE_USER",
-          "إدارة دورة حياة التوكن عديم الحالة (JWT): التوقيع التشفيري، استخراج الصلاحيات، والتحقق من الصلاحية الزمنية",
-          "فهرسة الموظفين حسب الأقسام والهياكل الإدارية الهرمية",
-          "تحقق تلقائي من المدخلات مع معالجة مركزية للاستثناءات واستجابات أخطاء موحدة",
-          "مسارات معاملات آمنة لاعتماد طلبات الإجازات مع سجل الحالات",
-          "فهرسة وتقسيم صفحات (Pagination) محسن للاستعلامات الضخمة"
-        ],
-        challengesAndSolutions: [
-          {
-            challenge: "تأمين نقاط النهاية الدقيقة دون إبطاء الأداء باستعلامات متكررة لقاعدة البيانات مع كل طلب HTTP.",
-            solution: "تضمين صلاحيات المستخدم داخل مطالبات التوكن (JWT Claims) والتحقق منها مباشرة عبر فلتر عديم الحالة."
-          },
-          {
-            challenge: "منع الحذف المتسلسل غير المقصود للأقسام التي تضم موظفين نشطين.",
-            solution: "فرض قيود مفاتيح أجنبية صارمة في Oracle SQL مدعومة بتحقق مسبق في طبقة الخدمات (Service Layer)."
-          }
-        ],
-        securityAndTesting: "تأمين بواسطة Spring Security 6 وتشفير كلمات المرور بـ BCrypt (12 جولة). تم التحقق من البناء بنجاح عبر Apache Maven (`mvnw test-compile`) على بيئة Java 21 LTS.",
-        statusAndLimitations: "الواجهة البرمجية الأساسية مكتملة وموثقة بالكامل وجاهزة للنشر عبر حاويات Docker."
-      }
-    }
-  },
-  {
     id: "hr-management-platform",
+    highlight: {
+      rank: 1,
+      focus: "Full-stack operations",
+      reason: "The broadest web application in the collection: member operations, performance tracking, reporting, and a database-backed interface.",
+      ar: {
+        focus: "تطبيق ويب متكامل",
+        reason: "أوسع تطبيق ويب في المجموعة؛ يجمع إدارة الأعضاء ومتابعة الأداء والتقارير وواجهة مرتبطة بقاعدة بيانات."
+      }
+    },
     title: "GDG Operations & Member Performance Platform",
     category: "Full-Stack Web",
-    headline: "Comprehensive Next.js 14 and Supabase web platform governing 17 operational modules for Google Developer Groups NCTU.",
-    description: "Production web application serving university developer community operations, featuring multi-role permissions, member performance ledgers, automated PDF reports, and smart reminders.",
-    technologies: ["Next.js 14", "TypeScript (Strict)", "Tailwind CSS", "Supabase", "PostgreSQL", "Radix UI", "PDF Generation"],
-    status: "Production Ready",
+    headline: "A bilingual operations platform for GDG NCTU with member performance tracking, reporting, and 17 documented operational modules.",
+    description: "A full-stack case study for university developer-community operations, bringing together member records, role-aware screens, points ledgers, printable reports, and smart reminders.",
+    technologies: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS", "Supabase", "PostgreSQL", "Radix UI", "Print / CSV / JSON Reports"],
+    status: "Active Case Study",
     githubUrl: "https://github.com/HossamAhmedSoft/hr-management-platform",
     thumbnailUrl: "/projects/hr-management-platform/dashboard.jpg",
     caseStudy: {
       problem: "Community organizations with multiple technical tracks (AI, Mobile, Web, DevOps) often struggle with fragmented spreadsheets for tracking attendance, member engagement points, and project milestones.",
-      architecture: "Full-stack serverless Next.js App Router with React Server Components, client-side interactive tables, Supabase PostgreSQL backend with Row Level Security (RLS) policies, and TypeScript strict mode.",
-      individualContribution: "Architected 17 operational modules, built strict member points isolation ensuring zero cross-leakage between tracks, implemented executive PDF reporting, and designed responsive bilingual UI layouts.",
-      technologyChoices: "Selected Next.js 14 for rapid server rendering and SEO; Supabase PostgreSQL for relational integrity and role-based row-level security; Radix UI and Tailwind CSS for accessible design.",
+      architecture: "Next.js App Router application with interactive operational screens, Supabase integration, PostgreSQL schema and RLS policy definitions, plus an internal/local-storage fallback. The manifest declares Next.js 16.4.0 and React 19.3.0, with TypeScript strict mode configured.",
+      individualContribution: "Built operational modules for members, attendance, tasks, and evaluations; implemented member-points tracking, executive reporting, smart reminders, and responsive Arabic and English screens.",
+      technologyChoices: "Uses Next.js and TypeScript for the web application, Supabase and PostgreSQL for database integration, and Radix UI with Tailwind CSS for the interface. Reports support CSV and JSON downloads and browser print / Save as PDF.",
       keyFeatures: [
         "17 comprehensive modules covering member onboarding, task tracking, evaluations, and attendance",
-        "Strict individual member points ledger isolation preventing data bleeding across committees",
-        "Executive PDF report generation for leadership meetings with one-click export",
+        "Individual member points ledgers with committee-aware filtering and dedicated verification sources",
+        "Executive reports with CSV / JSON export and browser print / Save as PDF",
         "Smart reminder engine flagging inactive members and approaching milestone deadlines",
         "Full bilingual support (English & Arabic) aligned with Egyptian calendar guidelines",
-        "100% strict TypeScript typing verified with clean `tsc --noEmit` checks"
+        "Strict TypeScript configuration and test sources for points, roles, registration, and smart features"
       ],
       challengesAndSolutions: [
         {
-          challenge: "Preventing point calculation cross-talk between overlapping tracks when an executive belongs to multiple committees.",
-          solution: "Refactored the points engine to use UUID-isolated composite keys and transactional batch recalculation."
+          challenge: "Keeping member and committee points separate across operational views.",
+          solution: "Added member-scoped points filtering and verification sources for isolation logic; deployed database enforcement still requires separate validation."
         },
         {
-          challenge: "Slow client-side rendering when generating large tabular reports with nested relational data.",
-          solution: "Adopted TanStack React Table with virtualized scrolling and server-side pagination."
+          challenge: "Making operational reports usable outside the application.",
+          solution: "Provided CSV and JSON downloads and printable report views using the browser print workflow."
         }
       ],
-      securityAndTesting: "Validated with `tsc --noEmit` passing with 0 errors across 38 commits. Supabase RLS enforces data boundaries at the database engine level.",
-      statusAndLimitations: "Deployed and operating as the central operations platform for Google Developer Groups on Campus NCTU."
+      securityAndTesting: "The repository contains role-policy definitions, RLS migrations, and dedicated test sources. Its test-results document records prior checks; these were not rerun in this review. Source-level filtering and local test results do not establish the security of a deployed database.",
+      statusAndLimitations: "Active full-stack case study. The source supports database integration and a local fallback. The advertised deployments returned HTTP 404 during the portfolio review, so no working live demo or current production deployment is claimed."
     },
     ar: {
       title: "منصة إدارة العمليات وتقييم الأداء لمجتمع GDG NCTU",
-      headline: "منصة ويب متكاملة مبنية بـ Next.js 14 و Supabase تدير 17 وحدة تشغيلية لمجتمع مطوري جوجل بالجامعة التكنولوجية.",
-      description: "تطبيق ويب إنتاجي يخدم عمليات مجتمع المطورين الجامعي، ويوفر صلاحيات متعددة الأدوار، وسجلات نقاط فردية معزولة، وتقارير PDF تنفيذية، وتذكيرات ذكية.",
+      headline: "منصة عمليات بالعربية والإنجليزية لمجتمع GDG NCTU، تضم متابعة أداء الأعضاء والتقارير و17 وحدة تشغيلية موثقة.",
+      description: "دراسة حالة لتطبيق ويب متكامل لإدارة مجتمع المطورين الجامعي، يجمع سجلات الأعضاء وشاشات مرتبطة بالأدوار وسجلات النقاط وتقارير قابلة للطباعة وتذكيرات ذكية.",
       caseStudy: {
         problem: "تعاني المجتمعات الطلابية ذات المسارات التقنية المتعددة من تشتت البيانات في جداول تقليدية عند متابعة الحضور ونقاط التفاعل وتسليم المهام.",
-        architecture: "تطبيق ويب متكامل يعتمد على Next.js App Router ومكونات الخادم (RSC)، مع قاعدة بيانات Supabase PostgreSQL محمية بسياسات أمان مستوى الصفوف (RLS) ونمط TypeScript الصارم.",
-        individualContribution: "تصميم وبناء 17 وحدة تشغيلية، وتطوير محرك عزل نقاط الأعضاء لمنع تداخل بيانات اللجان، وبناء مولد تقارير PDF التنفيذية، وتصميم واجهات ثنائية اللغة متجاوبة.",
-        technologyChoices: "اختيار Next.js 14 لسرعة الأداء، و Supabase PostgreSQL للتكامل العلائقي وأمان الصفوف (RLS)، و Tailwind CSS مع Radix UI للواجهات القياسية.",
+        architecture: "تطبيق Next.js App Router بشاشات تشغيل تفاعلية وتكامل Supabase ومخططات PostgreSQL وتعريفات سياسات RLS، مع وضع بديل يعتمد على قاعدة داخلية والتخزين المحلي. يحدد ملف الحزم Next.js 16.4.0 وReact 19.3.0، مع تفعيل نمط TypeScript الصارم.",
+        individualContribution: "بناء وحدات الأعضاء والحضور والمهام والتقييمات، ومتابعة نقاط الأعضاء، والتقارير التنفيذية، والتذكيرات الذكية، وواجهات متجاوبة بالعربية والإنجليزية.",
+        technologyChoices: "استخدام Next.js وTypeScript للتطبيق، وSupabase وPostgreSQL لتكامل قاعدة البيانات، وRadix UI وTailwind CSS للواجهة. تدعم التقارير تنزيل CSV وJSON والطباعة أو الحفظ بصيغة PDF من المتصفح.",
         keyFeatures: [
           "17 وحدة تشغيلية شاملة تغطي تأهيل الأعضاء، وتتبع المهام، والتقييمات، والحضور",
-          "عزل صارم لسجل نقاط كل عضو لمنع تسرب أو تداخل النقاط بين اللجان المختلفة",
-          "تصدير تقارير PDF تنفيذية لاجتماعات القيادة بضغطة زر",
+          "سجلات نقاط فردية مع تصفية مرتبطة باللجان ومصادر تحقق مخصصة",
+          "تقارير تنفيذية تدعم CSV وJSON والطباعة أو الحفظ بصيغة PDF من المتصفح",
           "محرك تذكيرات ذكي لرصد الأعضاء غير النشطين والتنبيه بالمواعيد النهائية",
           "دعم كامل للغتين العربية والإنجليزية متوافق مع التقويم الأكاديمي المصري",
-          "كتابة كود TypeScript صارم بنسبة 100% مجتاز لفحص `tsc --noEmit` بصفر أخطاء"
+          "إعداد TypeScript صارم ومصادر اختبارات للنقاط والأدوار والتسجيل والميزات الذكية"
         ],
         challengesAndSolutions: [
           {
-            challenge: "منع تداخل حسابات النقاط عندما ينتمي العضو لأكثر من لجنة أو مسار تقني.",
-            solution: "إعادة هيكلة محرك النقاط باستخدام مفاتيح مركبة معزولة بـ UUID وإعادة حساب دفعية آمنة."
+            challenge: "فصل نقاط الأعضاء واللجان عبر شاشات التشغيل.",
+            solution: "إضافة تصفية للنقاط حسب العضو ومصادر تحقق لمنطق العزل، مع بقاء التحقق من تطبيق العزل في قاعدة البيانات المنشورة خطوة مستقلة."
           },
           {
-            challenge: "بطء عرض الجداول الكبيرة عند توليد تقارير الأداء المتداخلة.",
-            solution: "استخدام جداول تفاعلية مع تقسيم الصفحات من جهة الخادم وتحسين الاستعلامات."
+            challenge: "إتاحة استخدام تقارير التشغيل خارج التطبيق.",
+            solution: "توفير تنزيل CSV وJSON وعروض تقارير قابلة للطباعة عبر المتصفح."
           }
         ],
-        securityAndTesting: "تم التحقق عبر `tsc --noEmit` بصفر أخطاء عبر 38 تعديلاً موثقاً (Commits)، مع فرض حدود البيانات عبر سياسات Supabase RLS.",
-        statusAndLimitations: "منصة منشورة وتعمل فعلياً كنظام إدارة مركزي لمجتمع مطوري جوجل (GDG NCTU)."
+        securityAndTesting: "يتضمن المستودع تعريفات للأدوار وسياسات RLS ومصادر اختبارات مخصصة. يوثق ملف نتائج الاختبارات فحوصات سابقة لم تُشغّل مجددًا في هذه المراجعة. لا تثبت تصفية المصدر والاختبارات المحلية أمان قاعدة بيانات منشورة.",
+        statusAndLimitations: "دراسة حالة نشطة لتطبيق ويب متكامل يدعم قاعدة بيانات ووضع تخزين محلي بديل. أعادت روابط النشر المعلنة HTTP 404 أثناء مراجعة البورتفوليو، لذلك لا يُدّعى وجود عرض مباشر يعمل أو نشر إنتاجي حالي."
       }
     }
   },
@@ -305,25 +259,34 @@ export const featuredProjects: Project[] = [
   },
   {
     id: "classical-cryptography-toolkit",
+    highlight: {
+      rank: 3,
+      focus: "Algorithms & testing",
+      reason: "Readable cipher modules, Arabic and English support, GUI and CLI entry points, and dedicated automated tests.",
+      ar: {
+        focus: "الخوارزميات والاختبارات",
+        reason: "وحدات خوارزميات واضحة، ودعم للعربية والإنجليزية، وواجهتان رسومية وطرفية، واختبارات آلية مخصصة."
+      }
+    },
     title: "Classical Cryptography & Cipher Solver Suite",
     category: "Cryptography",
-    headline: "Python 3 cryptographic workbench implementing Caesar, Vigenère, and Rail Fence algorithms with 69/69 automated tests.",
+    headline: "Bilingual Python cryptography workbench with Caesar, Vigenère, and Rail Fence ciphers, GUI and CLI tools, and an automated unittest suite.",
     description: "A comprehensive cryptography toolkit featuring visual graphical interfaces (Tkinter) and command-line solvers, complete with Tabula Recta lookup tables, brute-force frequency analysis, and bilingual support (Arabic & English).",
-    technologies: ["Python 3", "Tkinter", "Pytest (100% Pass Rate)", "Modular Arithmetic", "Algorithms"],
-    status: "Verified Prototype",
+    technologies: ["Python 3", "Tkinter", "unittest", "Modular Arithmetic", "Algorithms"],
+    status: "Educational Tool",
     githubUrl: "https://github.com/HossamAhmedSoft/classical-cryptography-toolkit",
     thumbnailUrl: "/projects/classical-cryptography-toolkit/gui.jpg",
     caseStudy: {
       problem: "Understanding foundational cryptographic principles requires hands-on exploration of polyalphabetic and transposition ciphers, visual representation of keystreams, and empirical validation through automated mathematical tests.",
-      architecture: "Clean separation of algorithmic solvers (`crypto_core`) and presentation layer (`gui`, `cli`). Core algorithms rely purely on mathematical modular transformations and Python standard library without external dependencies.",
-      individualContribution: "Implemented all cipher mathematical algorithms, designed Tabula Recta visual renderer, built brute-force key decoders, and authored full Pytest suite covering all edge cases.",
-      technologyChoices: "Selected Python 3 for readable algorithmic representation; built comprehensive Pytest suite to mathematically guarantee symmetric invertibility (Encrypt -> Decrypt = Plaintext).",
+      architecture: "Cipher implementations live in `ciphers/`, separate from the Tkinter presentation layer in `gui/` and the command-line interface in `cli.py`. Core algorithms use modular transformations and the Python standard library.",
+      individualContribution: "Implemented cipher algorithms, Tabula Recta visualization, brute-force key exploration, Arabic and English character handling, and automated unittest cases for encryption, decryption, and validation.",
+      technologyChoices: "Selected Python 3 for readable algorithmic implementations, Tkinter for the desktop interface, and unittest for round-trip, boundary, key-validation, and bilingual test cases.",
       keyFeatures: [
         "Caesar Cipher with arbitrary shift offsets and automated brute-force key recovery",
         "Vigenère Cipher with key expansion, Tabula Recta visualization, and polyalphabetic mapping",
         "Rail Fence Transposition Cipher with configurable rail counts and zigzag traversal",
         "Bilingual alphabet support: English (26 characters) and Arabic (28 characters)",
-        "Automated test suite with 69 unit and integration tests executing in 0.023 seconds"
+        "69 core unittest cases plus 24 additional multilingual test methods in the public source"
       ],
       challengesAndSolutions: [
         {
@@ -335,24 +298,24 @@ export const featuredProjects: Project[] = [
           solution: "Implemented matrix boundary clamps and validated with edge-case parameter test fixtures."
         }
       ],
-      securityAndTesting: "69 out of 69 automated unit and regression tests passing with 100% success rate in 0.023 seconds under Pytest.",
-      statusAndLimitations: "Production-ready educational and algorithmic workbench. Algorithms are classical and designed for academic reference, not modern transport security."
+      securityAndTesting: "The public source defines 69 core unittest cases and 24 additional multilingual test methods. The included runner loads the three core modules; test discovery is needed to include the multilingual module. The README records a 69-test passing run; no fresh execution or timing is claimed here.",
+      statusAndLimitations: "Educational algorithm workbench with GUI and CLI interfaces. These classical ciphers are for learning and academic reference, not protection of sensitive data or modern transport security."
     },
     ar: {
       title: "حزمة أدوات التشفير الكلاسيكي وكسر الشفرات (Cryptography Suite)",
-      headline: "بيئة عمل برمجية بلغة Python 3 لتنفيذ خوارزميات Caesar و Vigenère و Rail Fence مع اجتياز 69/69 اختباراً آلياً.",
+      headline: "بيئة تشفير تعليمية بالعربية والإنجليزية بلغة Python، تضم خوارزميات Caesar و Vigenère و Rail Fence وواجهتين رسومية وطرفية واختبارات unittest.",
       description: "مجموعة أدوات تشفير شاملة تضم واجهة رسومية تفاعلية (Tkinter) وأدوات سطر أوامر، مع جداول Tabula Recta المرئية، وكسر الشفرات بالقوة الغاشمة، ودعم كامل للأبجديتين العربية والإنجليزية.",
       caseStudy: {
         problem: "يتطلب إتقان المبادئ الرياضية للتشفير استكشافاً عملياً لخوارزميات الإبدال المتعدد والتبديل الموضعي، وتمثيلاً بصرياً لتدفق المفاتيح، وتحققاً رياضياً عبر اختبارات مؤتمتة.",
-        architecture: "فصل معماري نظيف بين نواة الخوارزميات الرياضية (`crypto_core`) وطبقة العرض الرسومية والطرفية (`gui`, `cli`) بالاعتماد الكامل على التحويلات الرياضية المعيارية ومكتبة Python القياسية.",
-        individualContribution: "برمجة كافة خوارزميات التشفير وفك التشفير، وتصميم عارض جداول Tabula Recta، وبناء محلل كسر الشفرات، وكتابة حزمة اختبارات Pytest الشاملة.",
-        technologyChoices: "اختيار Python 3 لوضوح التمثيل الخوارزمي، مع بناء حزمة اختبارات Pytest لضمان الانعكاسية الرياضية التامة (تشفير ثم فك تشفير يعيد النص الأصلي).",
+        architecture: "تنفيذ الخوارزميات داخل `ciphers/` منفصل عن واجهة Tkinter داخل `gui/` وأداة سطر الأوامر `cli.py`، مع اعتماد النواة على الحساب المعياري ومكتبة Python القياسية.",
+        individualContribution: "تنفيذ خوارزميات التشفير وفك التشفير، وعرض Tabula Recta، وتجربة المفاتيح بالقوة الغاشمة، ومعالجة الحروف العربية والإنجليزية، واختبارات unittest للتحقق من النتائج والمدخلات.",
+        technologyChoices: "اختيار Python 3 لوضوح الخوارزميات، وTkinter للواجهة المكتبية، وunittest لاختبارات التشفير وفك التشفير والحالات الحدية والمفاتيح ودعم اللغتين.",
         keyFeatures: [
           "شفرة قيصر (Caesar Cipher) مع إزاحات مخصصة واسترجاع آلي للمفتاح بالقوة الغاشمة",
           "شفرة فيجينير (Vigenère Cipher) مع تمديد المفاتيح وعرض جدول Tabula Recta التفاعلي",
           "شفرة سياج السكة الحديدية (Rail Fence) بعدد مسارات قابل للتخصيص ومسح متعرج",
           "دعم ثنائي اللغة للأبجدية الإنجليزية (26 حرفاً) والأبجدية العربية (28 حرفاً)",
-          "حزمة اختبارات آلية تضم 69 اختبار وحدة وتكامل تعمل في 0.023 ثانية"
+          "69 اختبار unittest أساسيًا و24 دالة اختبار إضافية لدعم اللغات في المصدر العام"
         ],
         challengesAndSolutions: [
           {
@@ -364,7 +327,7 @@ export const featuredProjects: Project[] = [
             solution: "تطبيق قيود حدودية للمصفوفات والتحقق منها عبر اختبارات الحالات الحدية."
           }
         ],
-        securityAndTesting: "اجتياز 69 من أصل 69 اختباراً آلياً بنسبة نجاح 100% في زمن 0.023 ثانية عبر إطار Pytest.",
+        securityAndTesting: "يحتوي المصدر العام على 69 اختبار unittest أساسيًا و24 دالة اختبار إضافية للغات. يشغّل الملف المرفق الوحدات الأساسية الثلاث؛ وإدراج اختبارات اللغات يتطلب اكتشاف جميع الاختبارات. يوثّق README نتيجة سابقة ناجحة لـ69 اختبارًا، دون ادعاء تشغيل أو قياس زمن جديد هنا.",
         statusAndLimitations: "بيئة خوارزمية وتعليمية مكتملة وموثقة؛ الخوارزميات كلاسيكية مخصصة للمرجعية الأكاديمية."
       }
     }
@@ -428,122 +391,149 @@ export const featuredProjects: Project[] = [
     }
   },
   {
-    id: "library-management-system-desktop",
-    title: "Library Management Enterprise Desktop System",
-    category: "Backend & APIs",
-    headline: "Enterprise Java Swing desktop application with Oracle Database JDBC backend, automated defaulter penalties, and email alerts.",
-    description: "A full-featured Java desktop solution designed for institutional library administration, book circulation tracking, student accounts, overdue fine calculations, and automated email receipts.",
-    technologies: ["Java 19", "Java Swing & AWT", "Oracle Database (JDBC Thin)", "Apache Maven", "JavaMail API"],
-    status: "Verified Prototype",
-    githubUrl: "https://github.com/HossamAhmedSoft/library-management-system-desktop",
-    thumbnailUrl: "/projects/library/HomePage.png",
-    isPrivateRepo: true,
-    caseStudy: {
-      problem: "Academic libraries require streamlined circulation counters to prevent book loss, automate overdue fine assessments, track student lending histories, and notify borrowers of impending due dates.",
-      architecture: "Dual-tier MVC desktop architecture: Presentation layer contains Swing frames for Admin/Owner and User/Student portals; persistence layer uses Oracle JDBC thin driver with prepared statements and transaction isolation.",
-      individualContribution: "Developed catalog CRUD workflows, circulation checkout/return pipelines, automated defaulter identification queries, and integrated JavaMail notification utilities.",
-      technologyChoices: "Selected Java Swing for responsive zero-latency counter operations; Oracle Database for transactional reliability; JavaMail for automated receipt delivery.",
-      keyFeatures: [
-        "Dual role portals: Administrator mode (inventory, users, records) and Student mode (browsing, return history)",
-        "Book checkout pipeline with automated issue and due date stamping",
-        "Automated defaulter tracker listing overdue borrowers with calculated penalty fees",
-        "Live dashboard metrics showing active loans, total inventory, and registered patrons",
-        "Real-time search filtering across book catalog and student rosters",
-        "Rich UI gallery with 14 verified desktop and database schema captures"
-      ],
-      challengesAndSolutions: [
-        {
-          challenge: "Preventing race conditions where multiple librarians attempt to issue the last available copy of a textbook.",
-          solution: "Implemented SQL transactional row-level updates checking `quantity > 0` before decrementing stock."
-        }
-      ],
-      securityAndTesting: "Enforced parameterized SQL prepared statements to eliminate SQL injection vulnerabilities. Preserved as private repository due to production schema templates.",
-      statusAndLimitations: "Complete desktop system prototype with fully verified UI screenshots and database schemas."
-    },
-    ar: {
-      title: "النظام المؤسسي المكتبي لإدارة المكتبات (Library Management System)",
-      headline: "تطبيق سطح مكتب مؤسسي بـ Java Swing مرتبط بقاعدة بيانات Oracle عبر JDBC، مع حساب آلي لغرامات التأخير وتنبيهات البريد الإلكتروني.",
-      description: "حل برمجي مكتبي متكامل بلغة Java لإدارة المكتبات الأكاديمية، وتتبع استعارة وإرجاع الكتب، وإدارة حسابات الطلاب، وحساب غرامات التأخير، وإرسال إيصالات البريد الإلكتروني تلقائياً.",
-      caseStudy: {
-        problem: "تحتاج المكتبات الأكاديمية إلى أنظمة استعارة دقيقة لمنع فقدان الكتب، وأتمتة حساب غرامات التأخير، وتتبع سجل استعارات الطلاب، وإرسال تنبيهات بمواعيد الإرجاع.",
-        architecture: "معمارية MVC ثنائية الطبقات لسطح المكتب: طبقة العرض تضم نوافذ Swing لبوابتي المسؤول والطالب، وطبقة البيانات تستخدم مشغل Oracle JDBC Thin مع المعاملات المعزولة والاستعلامات المجهزة.",
-        individualContribution: "تطوير مسارات إدارة الفهرس (CRUD)، ونظام الاستعارة والإرجاع، واستعلامات رصد المتأخرين تلقائياً، ودمج خدمة إشعارات البريد عبر JavaMail API.",
-        technologyChoices: "اختيار Java Swing لسرعة الاستجابة الفورية، وقاعدة بيانات Oracle للموثوقية العلائقية، و JavaMail لإرسال الإيصالات والتنبيهات.",
-        keyFeatures: [
-          "بوابتان مستقلتان حسب الصلاحية: بوابة المدير (المخزون، المستخدمين، السجلات) وبوابة الطالب (البحث وسجل الاستعارة)",
-          "مسار استعارة متكامل مع ختم تلقائي لتاريخ الإصدار وتاريخ الاستحقاق",
-          "متتبع آلي للمتأخرين يعرض المستعيرين المتجاوزين للمدة مع حساب الغرامة المستحقة",
-          "لوحة إحصائيات حية تعرض الإعارات النشطة وإجمالي الكتب والطلاب المسجلين",
-          "بحث وتصفية فورية في فهرس الكتب وسجلات الطلاب",
-          "موثق بـ 14 لقطة شاشة حقيقية لواجهات النظام ومخططات قاعدة البيانات"
-        ],
-        challengesAndSolutions: [
-          {
-            challenge: "منع تضارب العمليات (Race Conditions) عند محاولة إعارة النسخة الأخيرة المتاحة من الكتاب في نفس اللحظة.",
-            solution: "تطبيق تحديثات SQL علائقية على مستوى الصف تتحقق من `quantity > 0` داخل المعاملة قبل خصم الرصيد."
-          }
-        ],
-        securityAndTesting: "استخدام الاستعلامات المجهزة (Prepared Statements) لمنع ثغرات حقن SQL بالكامل. محفوظ كمستودع خاص لحماية قوالب قاعدة البيانات.",
-        statusAndLimitations: "نظام مكتبي متكامل وموثق بالكامل بلقطات الواجهات ومخططات جداول Oracle."
-      }
-    }
-  },
-  {
     id: "mdboutique-ecommerce-pwa",
+    highlight: {
+      rank: 2,
+      focus: "Commerce & web platform",
+      reason: "An end-to-end storefront case study with catalog browsing, a persistent cart, checkout screens, and progressive web app assets.",
+      ar: {
+        focus: "التجارة الإلكترونية والويب",
+        reason: "دراسة حالة لمتجر يجمع تصفح المنتجات وسلة مستمرة وشاشات إتمام الطلب وأصول تطبيق ويب تقدمي."
+      }
+    },
     title: "MDBoutique Luxury Retail Platform & PWA",
     category: "Full-Stack Web",
     headline: "Responsive luxury retail storefront and Progressive Web App with service worker caching, live catalog filtering, and persistent cart.",
-    description: "A modern, responsive e-commerce web application engineered with Vanilla JavaScript ES6+, progressive web app service workers, and client-side state management across 260 version-controlled commits.",
-    technologies: ["HTML5", "CSS3", "JavaScript ES6+", "Service Workers (PWA)", "LocalStorage", "Responsive Design"],
-    status: "Production Ready",
+    description: "A responsive commerce case study built with Vanilla JavaScript ES6+, a persistent cart, checkout and admin screens, progressive web app assets, and Supabase database integration sources.",
+    technologies: ["HTML5", "CSS3", "JavaScript ES6+", "Service Workers (PWA)", "LocalStorage", "Supabase", "Responsive Design"],
+    status: "Engineering Prototype",
     githubUrl: "https://github.com/HossamAhmedSoft/mdboutique-ecommerce-pwa",
     thumbnailUrl: "/projects/mdboutique/storefront.png",
     caseStudy: {
       problem: "Modern web retail demands fast initial render times, offline resilience, and intuitive client-side catalog navigation without heavy front-end framework overhead.",
-      architecture: "Progressive Web App built with native web standards: Service Worker (`sw.js`) intercepts network requests for cache-first asset delivery; event-driven state store manages shopping cart and filter queries via browser `localStorage`.",
+      architecture: "A web-standards storefront with browser-side cart state, checkout and admin pages, and Supabase database schema sources. Its service worker (`sw.js`) attempts network requests first and falls back to cached responses when available.",
       individualContribution: "Built product catalog rendering engine, designed responsive CSS layouts with glassmorphic cards, implemented cart persistence, and engineered service worker caching strategy.",
-      technologyChoices: "Selected pure native web technologies to achieve sub-second load times and zero framework bundle overhead.",
+      technologyChoices: "Selected native HTML, CSS, and JavaScript for direct control over storefront behavior, service workers for cached fallback, localStorage for cart persistence, and Supabase integration sources for database-backed workflows.",
       keyFeatures: [
-        "Full Progressive Web App with offline caching and manifest installability",
+        "Web app manifest and service-worker assets for installation and cached fallback",
         "Real-time instant client-side catalog search and category filtering",
         "Persistent shopping cart with live quantity manipulation and price calculation",
-        "Complete multi-step checkout workflow with order summary and receipt confirmation",
-        "260 version-controlled commits documenting progressive feature iterations"
+        "Checkout screens with an order-summary workflow",
+        "Admin interface and Supabase database schema sources alongside the storefront"
       ],
       challengesAndSolutions: [
         {
-          challenge: "Maintaining shopping cart synchronization across multiple browser tabs without backend polling.",
-          solution: "Utilized the browser `storage` event API to reactively broadcast cart modifications across active tabs."
+          challenge: "Balancing current storefront assets with a fallback when the network is unavailable.",
+          solution: "Implemented network-first service-worker fetching with cached-response fallback."
         }
       ],
-      securityAndTesting: "All user inputs sanitized before DOM insertion to prevent cross-site scripting (XSS). Tested across mobile and desktop viewport sizes.",
-      statusAndLimitations: "Complete front-end PWA ready for production integration with payment gateways."
+      securityAndTesting: "The repository contains database schema and policy scripts, but their access rules differ and need reconciliation before deployment. No automated test suite was found in the reviewed tree. Payment integration and deployed admin authorization are not verified.",
+      statusAndLimitations: "Commerce and PWA engineering prototype. Storefront and checkout interfaces are available in the source; production payment processing, database access rules, and a working live deployment remain outside the verified scope."
     },
     ar: {
       title: "منصة التجارة الإلكترونية وتطبيق الويب التقدمي (MDBoutique PWA)",
       headline: "متجر إلكتروني متجاوب وتطبيق ويب تقدمي (PWA) مع تخزين مؤقت عبر Service Worker، وتصفية فورية للمنتجات، وسلة تسوق مستمرة.",
-      description: "تطبيق تجارة إلكترونية حديث ومتجاوب مبني بـ JavaScript ES6+ القياسي، وتقنيات تطبيقات الويب التقدمية (PWA Service Workers)، وإدارة حالة العميل عبر 260 تعديلاً برمجياً موثقاً (Commits).",
+      description: "دراسة حالة لمتجر متجاوب مبني بـJavaScript ES6+، يضم سلة مستمرة وشاشات إتمام الطلب والإدارة وأصول تطبيق ويب تقدمي ومصادر تكامل قاعدة بيانات Supabase.",
       caseStudy: {
         problem: "تتطلب منصات التجزئة الحديثة سرعة تحميل فائقة في اللحظة الأولى، وقدرة على العمل دون اتصال (Offline)، وتصفحاً سلساً للفهرس دون عبء الحزم البرمجية الضخمة.",
-        architecture: "تطبيق ويب تقدمي (PWA) مبني بمعايير الويب القياسية: يعترض `Service Worker` طلبات الشبكة لتقديم الأصول من الذاكرة المؤقتة أولاً، ويدير مخزن الحالة سلة التسوق والفلاتر عبر `localStorage`.",
+        architecture: "متجر مبني بمعايير الويب القياسية مع حالة للسلة داخل المتصفح وصفحات للطلب والإدارة ومصادر مخطط قاعدة Supabase. يحاول Service Worker في `sw.js` جلب الطلبات من الشبكة أولًا ثم يرجع إلى النسخة المخزنة عند توافرها.",
         individualContribution: "بناء محرك عرض فهرس المنتجات، وتصميم التخطيطات المتجاوبة، وبرمجة استمرارية سلة التسوق، وهندسة استراتيجية التخزين المؤقت عبر Service Worker.",
-        technologyChoices: "اختيار تقنيات الويب القياسية الخالصة لتحقيق زمن تحميل أقل من ثانية واحدة وبدون أي عبء إضافي للمكتبات الخارجية.",
+        technologyChoices: "اختيار HTML وCSS وJavaScript للتحكم المباشر في المتجر، وService Worker للرجوع إلى النسخة المخزنة، وlocalStorage لاستمرارية السلة، ومصادر تكامل Supabase لمسارات البيانات.",
         keyFeatures: [
-          "تطبيق ويب تقدمي كامل (PWA) قابل للتثبيت ويدعم التصفح دون اتصال بالإنترنت",
+          "ملف Web App Manifest وService Worker لدعم التثبيت والرجوع إلى المحتوى المخزن",
           "بحث فوري وتصفية لحظية للمنتجات حسب الفئات من جهة العميل",
           "سلة تسوق مستمرة مع تعديل حي للكميات وحساب تلقائي للأسعار",
-          "مسار إتمام شراء متعدد الخطوات مع ملخص الطلب وتأكيد الفاتورة",
-          "260 تعديلاً برمجياً (Commits) في Git توثق مراحل بناء وتطوير المنصة"
+          "شاشات لإتمام الشراء ومسار لعرض ملخص الطلب",
+          "واجهة إدارة ومصادر مخطط قاعدة بيانات Supabase إلى جانب المتجر"
         ],
         challengesAndSolutions: [
           {
-            challenge: "الحفاظ على تزامن سلة التسوق عبر عدة علامات تبويب مفتوحة في المتصفح دون استعلامات خادم متكررة.",
-            solution: "استخدام واجهة أحداث التخزين (`storage` event API) في المتصفح لبث تحديثات السلة تفاعلياً بين جميع التبويبات."
+            challenge: "الموازنة بين تحديث أصول المتجر وإتاحة بديل عند تعذر الاتصال.",
+            solution: "تنفيذ استراتيجية جلب من الشبكة أولًا عبر Service Worker، مع الرجوع إلى الاستجابة المخزنة عند الحاجة."
           }
         ],
-        securityAndTesting: "تنقية كافة مدخلات المستخدم قبل إدراجها في DOM لمنع ثغرات XSS، مع اختبار التجاوب عبر مختلف أحجام الشاشات.",
-        statusAndLimitations: "واجهة متجر PWA مكتملة وجاهزة للربط المباشر مع بوابات الدفع."
+        securityAndTesting: "يتضمن المستودع مخططات وسياسات قاعدة بيانات تختلف قواعد الوصول بينها وتحتاج إلى توحيد قبل النشر. لم تظهر حزمة اختبارات آلية في الشجرة المراجعة، ولم يُتحقق من تكامل الدفع أو صلاحيات الإدارة المنشورة.",
+        statusAndLimitations: "نموذج هندسي للتجارة الإلكترونية وتطبيقات الويب التقدمية. تتوافر واجهات المتجر وإتمام الطلب في المصدر، بينما تظل معالجة الدفع الإنتاجية وقواعد الوصول لقاعدة البيانات والعرض المباشر العامل خارج النطاق المتحقق منه."
+      }
+    }
+  },
+  {
+    id: "student-care",
+    title: "StudentCare — University Student Platform",
+    category: "Full-Stack Web",
+    headline: "A university platform for admissions, campus activities, attendance, participation points, and student follow-up.",
+    description: "StudentCare brings admission review, student profiles, complaints, activities, events, volunteering, points, and reporting into one Arabic–English university application.",
+    technologies: ["Next.js 14", "React", "TypeScript", "Tailwind CSS", "Prisma", "PostgreSQL / Supabase", "NestJS / Socket.IO", "Zod"],
+    status: "Active Case Study",
+    githubUrl: "https://github.com/HossamAhmedSoft/StudentCare",
+    thumbnailUrl: "/projects/student-care/cover.svg",
+    thumbnailAlt: "Illustrated StudentCare project cover showing admissions, activities, attendance, and documents",
+    author: { type: "Organization", name: "StudentCare Team" },
+    caseStudy: {
+      problem: "Students and university staff need a connected way to follow admission applications, participation, complaints, and activity records instead of tracking each process separately.",
+      architecture: "An npm-workspaces monorepo with a Next.js web application containing the main HTTP API, Prisma data access, and PostgreSQL/Supabase persistence. The secondary NestJS application is retained as an optional Socket.IO realtime gateway. Shared packages contain types and validation, and the interface provides Arabic and English content.",
+      individualContribution: "Project scope: student-facing workflows and staff tools for admission review, complaints, activities, events, volunteering, participation records, and reporting. The repository credits the StudentCare Team; individual responsibilities are not separately attributed in the inspected source.",
+      technologyChoices: "The web application uses Next.js, React, and TypeScript, with Tailwind CSS for styling, Prisma for database access, and Zod validation schemas. PostgreSQL/Supabase stores university records. NestJS and Socket.IO support the optional realtime gateway alongside the web API.",
+      keyFeatures: [
+        "Admission application review and student-profile listings",
+        "Complaints and suggestions with replies, attachments, and status filtering",
+        "Activity registration and attendance using expiring QR tokens",
+        "Free event tickets and immediate club membership",
+        "Volunteer applications, status updates, and credited hours",
+        "Participation-point records, reward redemption, and scoped reporting dashboards",
+        "Certificate identities and a public certificate-verification endpoint"
+      ],
+      challengesAndSolutions: [
+        {
+          challenge: "Keeping activity registrations within capacity when several people register at once.",
+          solution: "The registration code uses serializable transactions with retries and checks eligibility, deadlines, duplicate registrations, and available capacity. Concurrent database behavior was not exercised for this portfolio entry."
+        },
+        {
+          challenge: "Keeping attendance points, reward balances, stock, and volunteer hours consistent across related changes.",
+          solution: "The inspected workflows group related changes in transactions, guard reward balance and stock updates, and adjust credited volunteer hours by the change in entitlement. They also record audit and queued realtime intent; delivery was not tested."
+        }
+      ],
+      securityAndTesting: "Selected source handlers contain authorization, student-owned query scoping, and input validation. The manifests configure Node-based web tests and Jest API tests; these suites were not run for this portfolio addition. This is a scoped source review, not a full security audit or proof of deployed database enforcement.",
+      statusAndLimitations: "Source-reviewed case study for one university. No live demo, production readiness, performance result, or end-to-end runtime verification is claimed here. Paid event checkout is unsupported. Removed student-affairs service requests, operations, and delegations are not presented as active features; admission applications remain separate. The cover is an illustration, not an application screenshot."
+    },
+    ar: {
+      title: "StudentCare — منصة لرعاية الطلاب والأنشطة الجامعية",
+      headline: "منصة جامعية للقبول والأنشطة والحضور ونقاط المشاركة ومتابعة الطلاب.",
+      description: "تجمع StudentCare مراجعة طلبات الالتحاق وملفات الطلاب والشكاوى والأنشطة والفعاليات والتطوع والنقاط والتقارير في تطبيق جامعي واحد بالعربية والإنجليزية.",
+      caseStudy: {
+        problem: "يحتاج الطلاب والموظفون لطريقة مترابطة لمتابعة طلبات الالتحاق والمشاركة والشكاوى وسجلات الأنشطة بدلًا من متابعة كل إجراء بشكل منفصل.",
+        architecture: "مستودع متعدد التطبيقات باستخدام npm workspaces؛ يضم تطبيق Next.js للواجهة والـHTTP API الأساسي، وPrisma للوصول للبيانات المحفوظة في PostgreSQL/Supabase. يُحتفظ بتطبيق NestJS كبوابة اختيارية للتحديث الفوري عبر Socket.IO، مع حزم مشتركة للأنواع والتحقق وواجهة بمحتوى عربي وإنجليزي.",
+        individualContribution: "نطاق المشروع: إجراءات الطلاب وأدوات الموظفين لمراجعة القبول والشكاوى والأنشطة والفعاليات والتطوع وسجلات المشاركة والتقارير. ينسب المستودع العمل إلى فريق StudentCare، ولا توزع المصادر المفحوصة المسؤوليات على أفراد بعينهم.",
+        technologyChoices: "استخدام Next.js وReact وTypeScript لتطبيق الويب، وTailwind CSS للتنسيق، وPrisma للوصول للبيانات، ومخططات Zod للتحقق. تُحفظ السجلات في PostgreSQL/Supabase، مع NestJS وSocket.IO لبوابة التحديث الفوري الاختيارية إلى جانب واجهات الويب البرمجية.",
+        keyFeatures: [
+          "مراجعة طلبات الالتحاق وعرض ملفات الطلاب",
+          "شكاوى ومقترحات مع الردود والمرفقات وتصفية الحالات",
+          "التسجيل في الأنشطة وإثبات الحضور برموز QR محددة الصلاحية",
+          "تذاكر للفعاليات المجانية وانضمام مباشر للأندية",
+          "طلبات التطوع وتحديث حالاتها واحتساب الساعات المستحقة",
+          "سجلات نقاط المشاركة واستبدال المكافآت ولوحات تقارير محددة النطاق",
+          "هويات للشهادات ومسار برمجي عام للتحقق منها"
+        ],
+        challengesAndSolutions: [
+          {
+            challenge: "الالتزام بسعة النشاط عند تسجيل عدة أشخاص في الوقت نفسه.",
+            solution: "يستخدم كود التسجيل معاملات تسلسلية مع إعادة المحاولة، ويفحص الأهلية والمواعيد والتكرار والسعة المتاحة. لم يُختبر التزامن على قاعدة البيانات ضمن إضافة البورتفوليو."
+          },
+          {
+            challenge: "الحفاظ على اتساق نقاط الحضور وأرصدة المكافآت والمخزون وساعات التطوع عند التحديث.",
+            solution: "تجمع الإجراءات المفحوصة التغييرات المترابطة في معاملات، وتضبط تحديث الرصيد والمخزون، وتعدّل ساعات التطوع وفق فرق الاستحقاق، مع سجلات تدقيق وأحداث تحديث مؤجلة لم يُختبر تسليمها."
+          }
+        ],
+        securityAndTesting: "تتضمن المسارات المفحوصة فحص الصلاحيات وتقييد استعلامات الطالب ببياناته والتحقق من المدخلات. تحدد ملفات الحزم اختبارات ويب تعمل بـNode واختبارات API بـJest، ولم تُشغّل هذه الحزم ضمن إضافة المشروع. المراجعة محددة النطاق وليست تدقيقًا أمنيًا كاملًا أو إثباتًا لتطبيق الحماية على قاعدة بيانات منشورة.",
+        statusAndLimitations: "دراسة حالة راجعنا مصدرها لتطبيق يخص جامعة واحدة. لا يُدّعى هنا وجود عرض مباشر عامل أو جاهزية إنتاجية أو نتائج أداء أو تحقق شامل أثناء التشغيل. الدفع لتذاكر الفعاليات غير مدعوم. لا تُعرض طلبات خدمات شؤون الطلاب والعمليات والتفويضات المحذوفة كخصائص نشطة؛ وتظل طلبات الالتحاق مستقلة عنها. الغلاف رسم توضيحي وليس لقطة من التطبيق."
       }
     }
   }
 ];
+
+// Keep every case study; lead with the projects selected from the GitHub review.
+export const featuredProjects: Project[] = [...projectCatalog].sort(
+  (a, b) => (a.highlight?.rank ?? 99) - (b.highlight?.rank ?? 99)
+);
+
+export const selectedProjectCount = featuredProjects.filter((project) => project.highlight).length;

@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useId, useRef } from "react";
+import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import Image from "next/image";
 import { Project } from "@/data/projects";
+import { projectExplanations } from "@/data/plain-language";
 import { 
   X, 
-  ExternalLink, 
   CheckCircle2, 
   ShieldCheck, 
   Layers, 
@@ -26,23 +27,14 @@ interface ProjectModalProps {
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
   const { isAr, t } = useLanguage();
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (project) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [project, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalAccessibility(Boolean(project), onClose, dialogRef);
 
   if (!project) return null;
 
   const pData = isAr ? project.ar : project;
+  const explanation = projectExplanations[project.id]?.[isAr ? "ar" : "en"];
 
   const getLocalizedCategory = (catKey: string) => {
     if (!isAr) return catKey;
@@ -59,16 +51,19 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     if (status === "Production Ready") return "جاهز للإنتاج";
     if (status === "Verified Prototype") return "نموذج معتمد";
     if (status === "Active Case Study") return "دراسة حالة نشطة";
+    if (status === "Engineering Prototype") return "نموذج هندسي";
+    if (status === "Educational Tool") return "أداة تعليمية";
     return status;
   };
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      className="obs-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-start"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className="obs-dialog relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-start"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -82,11 +77,11 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 {getLocalizedStatus(project.status)}
               </span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-              {pData.title}
+            <h3 id={titleId} className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              {explanation?.title ?? pData.title}
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-mono leading-relaxed">
-              {pData.headline}
+              {explanation?.description ?? pData.headline}
             </p>
           </div>
 
@@ -107,7 +102,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             <div className="relative w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 shadow-sm aspect-16/9 max-h-80">
               <Image 
                 src={project.thumbnailUrl} 
-                alt={pData.title}
+                alt={project.thumbnailAlt ?? pData.title}
                 fill
                 sizes="(max-width: 768px) 100vw, 800px"
                 className="object-cover"
@@ -115,6 +110,17 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </div>
           )}
 
+          <div className="space-y-2">
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">{explanation?.contributionLabel ?? (isAr ? "دوري في المشروع" : "My role")}</h4>
+            <p className="leading-relaxed">{explanation?.contribution ?? pData.caseStudy.individualContribution}</p>
+            <p className="text-sm text-amber-800 dark:text-amber-300">{pData.caseStudy.statusAndLimitations}</p>
+          </div>
+
+          <details className="obs-disclosure">
+            <summary>{isAr ? "التفاصيل التقنية وطريقة التنفيذ والاختبارات" : "Technical details, implementation & tests"}</summary>
+            <div className="obs-disclosure-content space-y-8">
+              <p className="font-semibold">{pData.title}</p>
+              <p className="leading-relaxed">{pData.headline}</p>
           {/* Tech Stack Pills */}
           <div>
             <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
@@ -158,7 +164,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           <div>
             <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2">
               <Wrench className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>{isAr ? "مساهمتي البرمجية والهندسية" : "My Individual Contribution"}</span>
+              <span>{explanation?.contributionLabel ?? (isAr ? "مساهمتي البرمجية والهندسية" : "My Individual Contribution")}</span>
             </h4>
             <p className="leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800">
               {pData.caseStudy.individualContribution}
@@ -225,6 +231,8 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </div>
           </div>
 
+            </div>
+          </details>
         </div>
 
         {/* Modal Footer with Actions */}

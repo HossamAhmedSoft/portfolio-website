@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" fill="none">
+  <title>StudentCare — University Student Platform</title>
+  <desc>Illustrated project cover showing admissions, activities, attendance, and documents. This is not a screenshot of student records.</desc>
+  <rect width="1200" height="675" fill="#101217"/>
+  <path d="M72 104H1128M72 563H1128" stroke="#343844"/>
+  <g stroke="#252933">
+    <path d="M862 104V563M1020 104V563M72 250H1128M72 410H1128"/>
+  </g>
+  <g font-family="Arial, sans-serif">
+    <text x="72" y="75" fill="#AEBaff" font-size="17" letter-spacing="3">UNIVERSITY STUDENT PLATFORM</text>
+    <text x="72" y="212" fill="#F2F0EB" font-size="84" font-weight="700" letter-spacing="-3">StudentCare</text>
+    <text x="75" y="302" fill="#C1C3CD" font-size="29">Student life, organized.</text>
+    <text x="75" y="353" fill="#969BAA" font-size="22">Admissions, activities, attendance, and documents.</text>
+    <g font-size="19" fill="#D5D8E1">
+      <text x="110" y="478">Admissions</text>
+      <text x="371" y="478">Activities</text>
+      <text x="618" y="478">Attendance</text>
+      <text x="880" y="478">Documents</text>
+    </g>
+    <text x="72" y="613" fill="#969BAA" font-size="17" letter-spacing="2">ARABIC + ENGLISH</text>
+    <text x="1128" y="613" fill="#969BAA" font-size="16" text-anchor="end">Illustrated project cover</text>
+  </g>
+  <g stroke="#AEBaff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M75 458H91V480H75ZM79 464H87M79 470H85"/>
+    <path d="M338 457V463M354 457V463M335 461H357V480H335ZM335 467H357"/>
+    <path d="M582 469L589 476L602 461"/>
+    <path d="M848 458H861L867 464V480H848ZM860 458V465H867M853 471H862M853 475H860"/>
+  </g>
+  <g transform="translate(972 148)" stroke="#AEBaff" stroke-width="3" stroke-linejoin="round">
+    <path d="M-59 38L0 10L59 38L0 66Z" fill="#1E2334"/>
+    <path d="M-37 50V78C-19 96 19 96 37 78V50M59 38V83"/>
+  </g>
+</svg>

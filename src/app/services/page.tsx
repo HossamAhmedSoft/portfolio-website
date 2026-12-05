@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ServicesSection } from "@/components/ServicesSection";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { servicesCatalog } from "@/data/services";
@@ -74,11 +74,11 @@ const faqs = [
 
 export default function ServicesPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+    <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={servicesSchema} />
 
-      <Navbar onOpenCV={() => {}} onOpenPalette={() => {}} />
+      <SiteNavigation />
 
       <main className="flex-1">
         {/* Breadcrumb Header */}

@@ -2,6 +2,9 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { featuredProjects } from "@/data/projects";
+import { projectExplanations } from "@/data/plain-language";
 import { 
   ArrowRight, 
   ArrowLeft,
@@ -9,8 +12,6 @@ import {
   Database, 
   Cpu, 
   Globe,
-  Mail, 
-  CheckCircle2, 
   FileText,
   Layers,
   ShieldCheck,
@@ -19,13 +20,14 @@ import {
 import { GithubIcon } from "./icons/GithubIcon";
 import { WhatsAppIcon } from "./icons/WhatsAppIcon";
 import { useLanguage } from "./LanguageProvider";
+import { ObsidianSculpture } from "./ObsidianSculpture";
 
 interface HeroProps {
   onOpenCV: () => void;
 }
 
 export function Hero({ onOpenCV }: HeroProps) {
-  const { t, isAr, dir } = useLanguage();
+  const { t, isAr } = useLanguage();
 
   const verifiedPillars = [
     { icon: Terminal, label: t.hero.pillars.java.label, desc: t.hero.pillars.java.desc },
@@ -35,20 +37,19 @@ export function Hero({ onOpenCV }: HeroProps) {
   ];
 
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+  const previewProjects = featuredProjects.filter((project) => project.highlight && project.thumbnailUrl).slice(0, 2);
 
   return (
-    <section id="hero" className="relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden">
+    <section id="hero" className="obs-hero relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden">
       {/* Background Subtle Geometric Grid */}
-      <div className="absolute inset-0 -z-10 opacity-30 dark:opacity-20 pointer-events-none bg-[radial-gradient(#00AEEF_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
+      <div className="obs-hero-ambient absolute inset-0 -z-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
-          {/* Main Hero Column (7 cols) */}
-          <div className="lg:col-span-7 space-y-6 text-start">
+        <div className="obs-hero-grid grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          <div className="obs-hero-copy lg:col-span-6 text-start">
             {/* Developer Portrait & Status Badge */}
-            <div className="flex items-center gap-4 p-3 rounded-2xl bg-slate-50 dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800 shadow-md max-w-fit">
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-sky-400 shadow-md shadow-sky-500/25 bg-slate-900 shrink-0 group">
+            <div className="obs-hero-profile flex items-center gap-4 max-w-fit">
+              <div className="obs-hero-portrait relative w-16 h-16 sm:w-20 sm:h-20 overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 shrink-0 group">
                 <Image 
                   src="/assets/profile/hossam-ahmed.jpg" 
                   alt="Hossam Ahmed" 
@@ -58,41 +59,42 @@ export function Hero({ onOpenCV }: HeroProps) {
                   fetchPriority="high"
                   className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
                 />
-                <div className="absolute inset-0 ring-1 ring-inset ring-white/20 rounded-2xl pointer-events-none" />
+                <div className="absolute inset-0 ring-1 ring-inset ring-white/20 pointer-events-none" />
               </div>
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>{t.hero.statusBadge}</span>
                 </div>
-                <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
-                  {isAr ? "حسام أحمد" : "Hossam Ahmed"}
-                </div>
                 <div className="text-xs font-mono text-sky-600 dark:text-sky-400">
-                  {isAr ? "مهندس ومطور برمجيات" : "Software Developer & Systems Engineer"}
+                  {isAr ? "مطور برمجيات" : "Software Developer"}
                 </div>
               </div>
             </div>
 
+            <h1 className="obs-hero-name text-slate-900 dark:text-white">
+              <span className="obs-hero-given">{isAr ? "حسام" : "Hossam"}</span>{" "}
+              <span className="obs-hero-family">{isAr ? "أحمد" : "Ahmed"}<span className="obs-hero-period" aria-hidden="true">.</span></span>
+            </h1>
             {/* Main Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.18]">
+            <h2 className="obs-hero-statement text-slate-900 dark:text-white">
               {t.hero.headlineStart}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-500 via-blue-500 to-cyan-400">
+              <span className="text-sky-600 dark:text-sky-400">
                 {t.hero.headlineHighlight}
               </span>
               {t.hero.headlineEnd}
-            </h1>
+            </h2>
 
             {/* Position Summary */}
-            <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-2xl">
+            <p className="obs-hero-summary text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-2xl">
               {t.hero.summary}
             </p>
 
             {/* Primary Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="obs-hero-actions flex flex-wrap items-center gap-3 pt-2">
               <a
                 href="#projects"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-md shadow-sky-500/25 hover:shadow-lg hover:shadow-sky-500/35 transition-all transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sky-400"
+                className="obs-primary-link inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sky-400"
               >
                 <span>{t.hero.viewProjects}</span>
                 <ArrowIcon className="w-4 h-4" />
@@ -105,7 +107,9 @@ export function Hero({ onOpenCV }: HeroProps) {
                 <FileText className="w-4 h-4 text-sky-500" />
                 <span>{t.hero.viewCV}</span>
               </button>
+            </div>
 
+            <div className="obs-hero-contact flex flex-wrap items-center gap-x-5 gap-y-2">
               <a
                 href="https://wa.me/201286677999"
                 target="_blank"
@@ -139,14 +143,47 @@ export function Hero({ onOpenCV }: HeroProps) {
                 <span className="hidden sm:inline font-mono text-xs">@HossamAhmedSoft</span>
               </a>
             </div>
+          </div>
+
+          <div className="obs-hero-art lg:col-span-6">
+            <div className="obs-workbench">
+              <div className="obs-workbench-heading">
+                <span>{isAr ? "من المشاريع" : "A LOOK AT THE WORK"}</span>
+                <span aria-hidden="true">↗</span>
+              </div>
+              <div className="obs-preview-stack">
+                {previewProjects.map((project, index) => {
+                  const explanation = projectExplanations[project.id]?.[isAr ? "ar" : "en"];
+                  return project.thumbnailUrl ? (
+                    <Link key={project.id} href={`/projects/${project.id}`} className={`obs-work-preview ${index === 0 ? "obs-work-preview-main" : "obs-work-preview-secondary"}`}>
+                      <div className="obs-work-preview-bar">
+                        <span className="obs-preview-dots" aria-hidden="true"><i /><i /><i /></span>
+                        <span>{isAr ? "معاينة المشروع" : "PROJECT PREVIEW"}</span>
+                        <ArrowIcon className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="obs-work-preview-image">
+                        <Image src={project.thumbnailUrl} alt={project.thumbnailAlt ?? (isAr ? project.ar.title : project.title)} fill sizes="(max-width: 1023px) 90vw, 42vw" priority={index === 0} className="object-cover object-top" />
+                      </div>
+                      <div className="obs-work-preview-label">
+                        <span>{explanation?.title ?? (isAr ? project.ar.title : project.title)}</span>
+                        <ArrowIcon className="w-4 h-4 shrink-0" />
+                      </div>
+                    </Link>
+                  ) : null;
+                })}
+              </div>
+              <div className="obs-workbench-symbol" aria-hidden="true"><ObsidianSculpture /></div>
+              <p className="obs-workbench-caption">{isAr ? "الفكرة، التنفيذ، والتفاصيل — تحت كل مشروع." : "The idea, the implementation, and the details behind it."}</p>
+            </div>
+          </div>
 
             {/* Verified Pillar Cards */}
-            <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="obs-hero-ledger lg:col-span-12 pt-6 border-t border-slate-200 dark:border-slate-800/80">
+              <div className="obs-hero-pillars grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {verifiedPillars.map((p, idx) => (
                   <div 
                     key={idx}
-                    className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 hover:border-sky-500/40 transition-colors text-start"
+                    className="obs-hero-pillar py-3 text-start"
                   >
                     <p.icon className="w-5 h-5 text-sky-500 dark:text-sky-400 mb-1.5" />
                     <div className="font-semibold text-xs text-slate-900 dark:text-white leading-tight">
@@ -159,13 +196,14 @@ export function Hero({ onOpenCV }: HeroProps) {
                 ))}
               </div>
             </div>
-          </div>
 
-          {/* Interactive Architectural Systems Diagram (5 cols) */}
-          <div className="lg:col-span-5">
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-none relative text-start">
+          {/* Complete engineering pipeline, retained below the identity and artwork. */}
+          <details className="obs-disclosure obs-hero-pipeline lg:col-span-12">
+            <summary>{isAr ? "للمهتمين بالتقنية: إزاي بربط أجزاء النظام" : "For technical readers: how I connect the parts"}</summary>
+            <div className="obs-disclosure-content">
+            <div className="obs-pipeline-panel p-6 border border-slate-200 dark:border-slate-800 relative text-start">
               {/* Card Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-rose-500/80" />
                   <div className="w-3 h-3 rounded-full bg-amber-500/80" />
@@ -178,9 +216,9 @@ export function Hero({ onOpenCV }: HeroProps) {
               </div>
 
               {/* Connected Layers Visualization */}
-              <div className="py-5 space-y-3.5">
+              <div className="obs-pipeline-layers py-5">
                 {/* Layer 1: Embedded Hardware / Edge */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 flex items-start gap-3">
+                <div className="obs-pipeline-layer p-3 flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 shrink-0">
                     <Cpu className="w-5 h-5" />
                   </div>
@@ -201,7 +239,7 @@ export function Hero({ onOpenCV }: HeroProps) {
                 </div>
 
                 {/* Layer 2: Transactional Core & Persistence */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 flex items-start gap-3">
+                <div className="obs-pipeline-layer p-3 flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-500 shrink-0">
                     <Database className="w-5 h-5" />
                   </div>
@@ -222,7 +260,7 @@ export function Hero({ onOpenCV }: HeroProps) {
                 </div>
 
                 {/* Layer 3: Presentation & User Control */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 flex items-start gap-3">
+                <div className="obs-pipeline-layer p-3 flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
                     <Layers className="w-5 h-5" />
                   </div>
@@ -239,7 +277,7 @@ export function Hero({ onOpenCV }: HeroProps) {
               </div>
 
               {/* Bottom Verification Note */}
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-3 items-center justify-between text-xs text-slate-600 dark:text-slate-400">
                 <span className="flex items-center gap-1.5 font-mono text-[11px]">
                   <ShieldCheck className="w-4 h-4 text-emerald-500" />
                   <span>{t.hero.diagram.reposCount}</span>
@@ -252,7 +290,8 @@ export function Hero({ onOpenCV }: HeroProps) {
                 </a>
               </div>
             </div>
-          </div>
+            </div>
+          </details>
 
         </div>
       </div>

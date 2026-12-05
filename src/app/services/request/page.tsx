@@ -3,7 +3,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { ServiceRequestWorkflow } from "@/components/ServiceRequestWorkflow";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { ChevronRight, FileText, Loader2 } from "lucide-react";
@@ -37,10 +37,10 @@ const breadcrumbSchema = {
 
 export default function ServiceRequestPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+    <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
       <JsonLd data={breadcrumbSchema} />
 
-      <Navbar onOpenCV={() => {}} onOpenPalette={() => {}} />
+      <SiteNavigation />
 
       <main className="flex-1">
         {/* Breadcrumb Header */}

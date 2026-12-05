@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
+import { useRouter } from "next/navigation";
+import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import { 
   Search, 
   Terminal, 
@@ -9,8 +11,6 @@ import {
   Moon, 
   Sun, 
   Copy, 
-  ExternalLink, 
-  Check, 
   X, 
   Briefcase, 
   Award, 
@@ -46,10 +46,31 @@ interface CommandAction {
 export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [copiedToast, setCopiedToast] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState("");
   const { theme, toggleTheme } = useTheme();
-  const { t } = useLanguage();
+  const { t, isAr } = useLanguage();
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const resultsId = useId();
+  useModalAccessibility(isOpen, onClose, dialogRef, inputRef);
+
+  const goToSection = (id: string) => {
+    onClose();
+    const section = document.getElementById(id);
+    if (section) section.scrollIntoView({ block: "start" });
+    else router.push(`/#${id}`);
+  };
+
+  const copyValue = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyFeedback(isAr ? "تم النسخ للحافظة." : "Copied to clipboard.");
+    } catch {
+      setCopyFeedback(isAr ? `تعذر النسخ. انسخ يدويًا: ${value}` : `Copy unavailable. Copy manually: ${value}`);
+    }
+  };
 
   const actions: CommandAction[] = [
     {
@@ -59,7 +80,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       icon: Layers,
       run: () => {
         onClose();
-        window.location.href = "/services";
+        router.push("/services");
       }
     },
     {
@@ -70,7 +91,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       shortcut: "REQ",
       run: () => {
         onClose();
-        window.location.href = "/services/request";
+        router.push("/services/request");
       }
     },
     {
@@ -80,7 +101,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       icon: Clock,
       run: () => {
         onClose();
-        window.location.href = "/services/request/status";
+        router.push("/services/request/status");
       }
     },
     {
@@ -91,9 +112,9 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       run: () => {
         onClose();
         if (window.location.pathname === "/") {
-          document.querySelector("#projects")?.scrollIntoView({ behavior: "smooth" });
+          document.querySelector("#projects")?.scrollIntoView({ block: "start" });
         } else {
-          window.location.href = "/projects";
+          router.push("/projects");
         }
       }
     },
@@ -103,8 +124,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: Bot,
       run: () => {
-        onClose();
-        document.querySelector("#ai-engineering")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("ai-engineering");
       }
     },
     {
@@ -113,8 +133,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: Zap,
       run: () => {
-        onClose();
-        document.querySelector("#firebot-case-study")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("firebot-case-study");
       }
     },
     {
@@ -123,8 +142,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: Terminal,
       run: () => {
-        onClose();
-        document.querySelector("#skills")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("skills");
       }
     },
     {
@@ -133,8 +151,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: Briefcase,
       run: () => {
-        onClose();
-        document.querySelector("#experience")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("experience");
       }
     },
     {
@@ -143,8 +160,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: Award,
       run: () => {
-        onClose();
-        document.querySelector("#certifications")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("certifications");
       }
     },
     {
@@ -153,8 +169,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: GraduationCap,
       run: () => {
-        onClose();
-        document.querySelector("#education")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("education");
       }
     },
     {
@@ -163,8 +178,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.navGroup,
       icon: Mail,
       run: () => {
-        onClose();
-        document.querySelector("#contact")?.scrollIntoView({ behavior: "smooth" });
+        goToSection("contact");
       }
     },
     {
@@ -185,7 +199,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       icon: WhatsAppIcon,
       shortcut: "WA",
       run: () => {
-        window.open("https://wa.me/201286677999", "_blank");
+        window.open("https://wa.me/201286677999", "_blank", "noopener,noreferrer");
         onClose();
       }
     },
@@ -196,7 +210,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       icon: Phone,
       shortcut: "Call",
       run: () => {
-        window.location.href = "tel:+201286677999";
+        window.location.assign("tel:+201286677999");
         onClose();
       }
     },
@@ -206,9 +220,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.actionsGroup,
       icon: Copy,
       run: () => {
-        navigator.clipboard.writeText("01286677999");
-        setCopiedToast(true);
-        setTimeout(() => setCopiedToast(false), 2000);
+        void copyValue("01286677999");
       }
     },
     {
@@ -228,9 +240,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.actionsGroup,
       icon: Copy,
       run: () => {
-        navigator.clipboard.writeText("Kabtinhosa@yahoo.com");
-        setCopiedToast(true);
-        setTimeout(() => setCopiedToast(false), 2000);
+        void copyValue("Kabtinhosa@yahoo.com");
       }
     },
     {
@@ -240,7 +250,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       icon: GithubIcon,
       shortcut: "GitHub",
       run: () => {
-        window.open("https://github.com/HossamAhmedSoft", "_blank");
+        window.open("https://github.com/HossamAhmedSoft", "_blank", "noopener,noreferrer");
         onClose();
       }
     }
@@ -252,52 +262,38 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
   );
 
   useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
+    resultsRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [selectedIndex, query]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    } else {
-      setQuery("");
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!filteredActions.length) return;
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setSelectedIndex((prev) => (prev + direction + filteredActions.length) % filteredActions.length);
+    } else if (event.key === "Enter" && filteredActions[selectedIndex]) {
+      event.preventDefault();
+      filteredActions[selectedIndex].run();
     }
-  }, [isOpen]);
-
-  // Global Ctrl+K / Escape listener
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (isOpen) onClose();
-      } else if (e.key === "Escape" && isOpen) {
-        onClose();
-      } else if (isOpen) {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          setSelectedIndex((prev) => (prev + 1) % filteredActions.length);
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          setSelectedIndex((prev) => (prev - 1 + filteredActions.length) % filteredActions.length);
-        } else if (e.key === "Enter" && filteredActions[selectedIndex]) {
-          e.preventDefault();
-          filteredActions[selectedIndex].run();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose, filteredActions, selectedIndex]);
+  };
 
   if (!isOpen) return null;
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
+      className="obs-modal-overlay fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
+      onKeyDown={(event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }
+      }}
     >
       <div 
-        className="w-full max-w-xl bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col text-start"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label={t.nav.quickLauncher} tabIndex={-1}
+        className="obs-dialog obs-command-dialog w-full max-w-xl bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col text-start"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Bar Input */}
@@ -307,14 +303,19 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setSelectedIndex(0); }}
+            onKeyDown={handleSearchKeyDown}
+            aria-label={t.commandPalette.placeholder}
+            aria-controls={resultsId}
             placeholder={t.commandPalette.placeholder}
-            className="flex-1 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
           />
           <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-200 dark:bg-slate-800 rounded">
             ESC
           </kbd>
           <button 
+            type="button"
+            aria-label={isAr ? "إغلاق البحث السريع" : "Close quick launcher"}
             onClick={onClose}
             className="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded"
           >
@@ -323,7 +324,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
         </div>
 
         {/* Results List */}
-        <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+        <div ref={resultsRef} id={resultsId} className="min-h-0 max-h-80 overflow-y-auto p-2 space-y-1">
           {filteredActions.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.commandPalette.noResults} &ldquo;{query}&rdquo;
@@ -335,20 +336,23 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
               return (
                 <button
                   key={action.id}
+                  type="button"
+                  data-selected={isSelected}
                   onClick={action.run}
                   onMouseEnter={() => setSelectedIndex(idx)}
+                  onFocus={() => setSelectedIndex(idx)}
                   className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors ${
                     isSelected 
                       ? "bg-sky-500 text-slate-950 font-semibold" 
                       : "hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isSelected ? "text-slate-950" : "text-sky-500"}`} />
-                    <span className="text-xs sm:text-sm">{action.title}</span>
-                  </div>
+                  <span className="min-w-0 flex items-center gap-3 text-start">
+                    <Icon className={`w-4 h-4 shrink-0 ${isSelected ? "text-slate-950" : "text-sky-500"}`} />
+                    <span className="text-sm">{action.title}</span>
+                  </span>
 
-                  <div className="flex items-center gap-2">
+                  <span className="obs-command-meta flex items-center gap-2 shrink-0">
                     {action.shortcut && (
                       <span className={`px-2 py-0.5 rounded text-[10px] font-mono ${
                         isSelected 
@@ -363,7 +367,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
                     }`}>
                       {action.category}
                     </span>
-                  </div>
+                  </span>
                 </button>
               );
             })
@@ -371,17 +375,13 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
         </div>
 
         {/* Footer Bar */}
-        <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19] flex items-center justify-between text-[11px] text-slate-400 font-mono">
+        <div className="obs-command-footer p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19] flex flex-wrap gap-3 items-center justify-between text-[11px] text-slate-400 font-mono">
           <div className="flex items-center gap-3">
             <span>{t.commandPalette.hintNavigate}</span>
             <span>{t.commandPalette.hintSelect}</span>
           </div>
 
-          {copiedToast && (
-            <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
-              <Check className="w-3.5 h-3.5" /> {t.commandPalette.emailCopied}
-            </span>
-          )}
+          <span role="status" className="basis-full empty:hidden text-slate-700 dark:text-slate-200">{copyFeedback}</span>
 
           <div className="flex items-center gap-1.5 text-sky-500">
             <Terminal className="w-3.5 h-3.5" />

@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useId } from "react";
 import { 
   Mail, 
   Copy, 
   Check, 
   Send, 
   MessageSquare, 
-  ShieldCheck, 
   Clock,
   Phone
 } from "lucide-react";
@@ -21,21 +20,35 @@ export function ContactSection() {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [copyFeedback, setCopyFeedback] = useState("");
+  const composerId = useId();
 
   const email = "Kabtinhosa@yahoo.com";
   const phone = "01286677999";
   const phoneFormatted = "+20 128 667 7999";
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      setCopyFeedback(isAr ? "تم نسخ البريد الإلكتروني." : "Email copied.");
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+      setCopyFeedback(isAr ? "تعذر النسخ. يمكنك تحديد البريد ونسخه يدويًا." : "Copy unavailable. Select and copy the email manually.");
+    }
   };
 
-  const handleCopyPhone = () => {
-    navigator.clipboard.writeText(phone);
-    setCopiedPhone(true);
-    setTimeout(() => setCopiedPhone(false), 2500);
+  const handleCopyPhone = async () => {
+    try {
+      await navigator.clipboard.writeText(phone);
+      setCopiedPhone(true);
+      setCopyFeedback(isAr ? "تم نسخ رقم الهاتف." : "Phone number copied.");
+      setTimeout(() => setCopiedPhone(false), 2500);
+    } catch {
+      setCopiedPhone(false);
+      setCopyFeedback(isAr ? "تعذر النسخ. يمكنك تحديد الرقم ونسخه يدويًا." : "Copy unavailable. Select and copy the number manually.");
+    }
   };
 
   const handleSendEmail = (e: React.FormEvent) => {
@@ -45,10 +58,10 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="py-20 bg-slate-50/50 dark:bg-[#0B0F19]/50 border-t border-slate-200 dark:border-slate-800 text-start">
+    <section id="contact" className="obs-section obs-contact-section py-20 bg-slate-50/50 dark:bg-[#0B0F19]/50 border-t border-slate-200 dark:border-slate-800 text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="max-w-4xl mx-auto text-center space-y-4 mb-12">
+        <div className="obs-section-header max-w-4xl mx-auto text-center space-y-4 mb-12">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
             <Mail className="w-3.5 h-3.5 text-sky-500" />
             <span>{t.contact.badge}</span>
@@ -63,13 +76,13 @@ export function ContactSection() {
           </p>
         </div>
 
-        <div className="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div className="obs-contact-grid max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           
           {/* Left Column: Direct Contacts (5 cols) */}
           <div className="md:col-span-5 space-y-4">
             {/* Direct Phone & WhatsApp Card */}
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap gap-2 items-center justify-between">
                 <span className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold block">
                   {isAr ? "واتساب والمكالمات الهاتفية" : "WhatsApp & Phone Calls"}
                 </span>
@@ -77,7 +90,7 @@ export function ContactSection() {
                   {isAr ? "متاح للتواصل" : "Available"}
                 </span>
               </div>
-              <div className="font-mono text-base font-bold text-slate-900 dark:text-white" dir="ltr">
+              <div className="wrap-anywhere font-mono text-base font-bold text-slate-900 dark:text-white" dir="ltr">
                 {phoneFormatted} <span className="text-xs font-normal text-slate-400 font-mono">({phone})</span>
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
@@ -162,13 +175,14 @@ export function ContactSection() {
               <Clock className="w-4 h-4 text-sky-500 shrink-0" />
               <span>{isAr ? "زمن الاستجابة المعتاد: خلال 24 ساعة" : "Standard response time: Within 24 hours"}</span>
             </div>
+            <p role="status" className="text-sm text-slate-700 dark:text-slate-200 empty:hidden">{copyFeedback}</p>
           </div>
 
           {/* Right Column: Direct Composer (7 cols) */}
           <div className="md:col-span-7">
             <form
               onSubmit={handleSendEmail}
-              className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm"
+              className="obs-contact-composer p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm"
             >
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-sky-500" />
@@ -176,10 +190,12 @@ export function ContactSection() {
               </h3>
 
               <div className="space-y-1">
-                <label className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                <label htmlFor={`${composerId}-subject`} className="text-xs font-mono text-slate-500 dark:text-slate-400">
                   {t.contact.subjectLabel}
                 </label>
                 <input
+                  id={`${composerId}-subject`}
+                  name="subject"
                   type="text"
                   placeholder={isAr ? "مثال: فرصة عمل مهندس برمجيات في [الشركة]" : "e.g. Software Developer Role at [Company]"}
                   value={subject}
@@ -189,10 +205,12 @@ export function ContactSection() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                <label htmlFor={`${composerId}-message`} className="text-xs font-mono text-slate-500 dark:text-slate-400">
                   {t.contact.messageLabel}
                 </label>
                 <textarea
+                  id={`${composerId}-message`}
+                  name="message"
                   rows={4}
                   placeholder={isAr ? "اكتب تفاصيل المشروع، التقنيات المطلوبة، أو موضوع النقاش..." : "Describe the opportunity, technical stack, or project discussion..."}
                   value={message}

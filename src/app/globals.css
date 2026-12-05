@@ -1,44 +1,76 @@
 @import "tailwindcss";
+@import './obsidian-motion.css';
 
 @theme {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Shared neutral and accent ramps; semantic success/warning/error colors stay intact. */
+  --color-slate-50: #f6f5f3;
+  --color-slate-100: #eeedf0;
+  --color-slate-200: #dddce4;
+  --color-slate-300: #c8c8d3;
+  --color-slate-400: #a4a7b5;
+  --color-slate-500: #6b6e80;
+  --color-slate-600: #505363;
+  --color-slate-700: #393d4e;
+  --color-slate-800: #282b36;
+  --color-slate-900: #141720;
+  --color-slate-950: #08090d;
+  --color-sky-50: #f2f3ff;
+  --color-sky-100: #e7eaff;
+  --color-sky-200: #d3d9ff;
+  --color-sky-300: #c1cbff;
+  --color-sky-400: #aebaff;
+  --color-sky-500: #606db6;
+  --color-sky-600: #515fa8;
+  --color-sky-700: #3e4d8e;
+  --color-sky-800: #343e69;
+  --color-sky-900: #252c49;
+  --color-sky-950: #171b2d;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.75rem;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    --bg-primary: #f8fafc;
+    color-scheme: light;
+    --bg-primary: #f8f7f4;
     --bg-surface: #ffffff;
-    --bg-surface-elevated: #f1f5f9;
-    --border-color: #e2e8f0;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent: #0284c7;
-    --accent-hover: #0369a1;
-    --accent-glow: rgba(2, 132, 199, 0.15);
+    --bg-surface-elevated: #eeedf0;
+    --border-color: #d9d8e0;
+    --text-primary: #171820;
+    --text-secondary: #505363;
+    --text-muted: #666979;
+    --accent: #515fa8;
+    --accent-hover: #3e4d8e;
+    --accent-glow: rgba(81, 95, 168, 0.08);
   }
 
   .dark {
-    --bg-primary: #080b11;
-    --bg-surface: #0f172a;
-    --bg-surface-elevated: #162032;
-    --border-color: rgba(255, 255, 255, 0.08);
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --accent: #00aeef;
-    --accent-hover: #38bdf8;
-    --accent-glow: rgba(0, 174, 239, 0.25);
+    color-scheme: dark;
+    --bg-primary: #08090d;
+    --bg-surface: #11131c;
+    --bg-surface-elevated: #1b1e2a;
+    --border-color: #282b36;
+    --text-primary: #f2f0eb;
+    --text-secondary: #c8c8d3;
+    --text-muted: #a4a7b5;
+    --accent: #aebaff;
+    --accent-hover: #dce2ff;
+    --accent-glow: rgba(174, 186, 255, 0.08);
   }
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 4.5rem;
+    scroll-padding-block-start: 10rem;
     overflow-x: clip;
     font-family: var(--font-sans);
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -57,12 +89,192 @@
 }
 
 .electric-glow {
-  box-shadow: 0 0 25px var(--accent-glow);
+  box-shadow: 0 8px 28px var(--accent-glow);
 }
 
 .electric-border-hover:hover {
   border-color: var(--accent);
-  box-shadow: 0 0 20px var(--accent-glow);
+  box-shadow: 0 8px 24px var(--accent-glow);
+}
+
+/* Obsidian presentation. Screen-only rules leave the verified CV print contract intact. */
+@media screen {
+  body,
+  body > .min-h-screen {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  /* Bridge existing literal surfaces without changing route or modal markup. */
+  .dark :is([class~="dark:bg-[#080B11]"], [class~="dark:bg-[#080B11]/95"]) {
+    background-color: var(--bg-primary);
+  }
+
+  .dark :is([class~="dark:bg-[#0F172A]"], [class~="dark:bg-[#0B0F19]"], [class~="dark:bg-[#06080E]"]) {
+    background-color: var(--bg-surface);
+  }
+
+  .dark [class~="dark:bg-[#0B0F19]/60"] {
+    background-color: color-mix(in srgb, var(--bg-surface) 60%, var(--bg-primary));
+  }
+
+  :where(.dark) :is([class~="dark:bg-[#0B0F19]/40"], [class~="dark:bg-[#0B0F19]/50"], [class~="dark:bg-[#0B0F19]/70"], [class~="dark:bg-[#0A0E17]/60"], [class~="dark:bg-[#0F172A]/40"]) {
+    background-color: color-mix(in srgb, var(--bg-surface) 60%, var(--bg-primary));
+  }
+
+  .dark [class~="dark:bg-[#131C31]"] {
+    background-color: var(--bg-surface-elevated);
+  }
+
+  .dark [class~="dark:bg-[#0F172A]/95"] {
+    background-color: color-mix(in srgb, var(--bg-surface) 95%, transparent);
+  }
+
+  .dark [class~="dark:text-white"] {
+    color: var(--text-primary);
+  }
+
+  /* Text accents and filled actions need separate contrast in both themes. */
+  .text-sky-500,
+  [class~="hover:text-sky-500"]:hover,
+  .group:hover [class~="group-hover:text-sky-500"] {
+    color: var(--accent);
+  }
+
+  .bg-sky-500.text-slate-950 {
+    color: #ffffff;
+  }
+
+  .bg-sky-500.text-slate-950 :is(.text-slate-950, [class~="text-slate-950/70"]) {
+    color: inherit;
+  }
+
+  .bg-sky-500.text-slate-950[class~="hover:bg-sky-400"]:hover {
+    color: #08090d;
+  }
+
+  /* These labels sit on theme-aware surfaces, unlike the fixed-dark media panels. */
+  .obs-nav-actions .text-slate-400,
+  .obs-cv-dialog h2.text-slate-400,
+  .obs-dialog h4.text-slate-400[class~="dark:text-slate-500"] {
+    color: var(--text-muted);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--bg-primary);
+  }
+
+  .obs-nav-drawer {
+    max-block-size: calc(100dvh - 10rem);
+    overscroll-behavior: contain;
+  }
+
+  .obs-nav-drawer :is(a, button) {
+    min-block-size: 44px;
+  }
+
+  /* Keep dialogs usable when mobile browser chrome or a keyboard reduces height. */
+  .obs-modal-overlay {
+    z-index: 100;
+    block-size: 100dvh;
+    padding: clamp(0.5rem, 2vw, 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .obs-dialog {
+    min-inline-size: 0;
+    max-block-size: calc(100dvh - clamp(1rem, 4vw, 3rem));
+    overflow-wrap: anywhere;
+  }
+
+  .obs-dialog > :first-child,
+  .obs-dialog > :last-child:not(:first-child) {
+    flex-shrink: 0;
+  }
+
+  .obs-dialog > :first-child {
+    gap: 0.75rem;
+    max-block-size: 40dvh;
+    overflow-y: auto;
+  }
+
+  .obs-dialog > :first-child > :first-child {
+    min-inline-size: 0;
+  }
+
+  .obs-dialog > .flex-1 {
+    min-block-size: 0;
+    flex-shrink: 1;
+    overscroll-behavior: contain;
+  }
+
+  .obs-dialog > :last-child:not(.flex-1) {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-block-size: 35dvh;
+    overflow-y: auto;
+  }
+
+  .obs-dialog :is(button, a.inline-flex) {
+    min-block-size: 44px;
+  }
+
+  .obs-dialog button[aria-label] {
+    min-inline-size: 44px;
+  }
+
+  .obs-command-dialog {
+    margin-block: auto;
+  }
+
+  .obs-command-dialog [data-selected] {
+    gap: 1rem;
+    scroll-margin-block: 0.25rem;
+  }
+
+  .obs-cv-dialog > :first-child,
+  .obs-cv-dialog > :first-child > :last-child {
+    flex-wrap: wrap;
+  }
+
+  .obs-graphic-dialog > .flex-1 {
+    flex-basis: 60dvh;
+  }
+
+}
+
+@media screen and (max-width: 650px) {
+  .obs-command-meta {
+    flex-direction: column;
+    align-items: end;
+    max-inline-size: 5rem;
+    text-align: end;
+  }
+
+  .obs-dialog > :first-child,
+  .obs-dialog > .flex-1,
+  .obs-dialog > :last-child:not(.flex-1) {
+    padding: 1rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Custom Scrollbar */

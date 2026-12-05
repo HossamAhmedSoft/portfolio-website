@@ -35,6 +35,7 @@ export default function Home() {
   useEffect(() => {
     const handleGlobalKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        if (document.querySelector('[aria-modal="true"]')) return;
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
       }
@@ -44,7 +45,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+    <div className="obs-site obs-home min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
       {/* Sticky Header Navigation with Brand Logo & Quick Launcher */}
       <Navbar 
         onOpenCV={() => setIsCVModalOpen(true)} 
@@ -56,14 +57,14 @@ export default function Home() {
         {/* Hero Section */}
         <Hero onOpenCV={() => setIsCVModalOpen(true)} />
 
-        {/* Signature Case Study: Troy FireBot */}
-        <FireBotCaseStudy />
-
         {/* Featured Projects Showcase with Live Search */}
         <ProjectsShowcase />
 
         {/* Professional Services Catalog */}
         <ServicesSection />
+
+        {/* Signature Case Study: Troy FireBot */}
+        <FireBotCaseStudy />
 
         {/* AI-Assisted Engineering, Prompt Engineering & Workflow Planning */}
         <AIEngineeringSection />

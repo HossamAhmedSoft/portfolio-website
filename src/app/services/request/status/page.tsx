@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useId, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { 
   Search, 
@@ -20,6 +20,7 @@ import {
 function StatusLookupContent() {
   const searchParams = useSearchParams();
   const initialRef = searchParams.get("ref") || "";
+  const lookupId = useId();
 
   const [reference, setReference] = useState(initialRef);
   const [email, setEmail] = useState("");
@@ -94,7 +95,7 @@ function StatusLookupContent() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <div className="obs-request-workflow max-w-3xl mx-auto px-4 py-12">
       <div className="text-center space-y-3 mb-10">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800">
           <Clock className="w-3.5 h-3.5" />
@@ -109,12 +110,14 @@ function StatusLookupContent() {
       </div>
 
       {/* Search Input Box */}
-      <form onSubmit={handleSubmit} className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+      <form onSubmit={handleSubmit} aria-busy={isLoading} className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+          <label htmlFor={`${lookupId}-reference`} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
             Request Reference Code *
           </label>
           <input
+            id={`${lookupId}-reference`}
+            name="reference"
             type="text"
             required
             placeholder="e.g., REQ-20261013-A8F2"
@@ -125,10 +128,13 @@ function StatusLookupContent() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+          <label htmlFor={`${lookupId}-email`} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
             Client Email Address (for verification)
           </label>
           <input
+            id={`${lookupId}-email`}
+            name="email"
+            autoComplete="email"
             type="email"
             placeholder="client@example.com"
             value={email}
@@ -138,7 +144,7 @@ function StatusLookupContent() {
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-center gap-2 text-xs">
+          <div role="alert" className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-center gap-2 text-xs">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -165,7 +171,7 @@ function StatusLookupContent() {
 
       {/* Result Card */}
       {result && (
-        <div className="mt-8 p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-sky-400/40 shadow-xl space-y-6">
+        <div role="status" className="mt-8 p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-sky-400/40 shadow-xl space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div>
               <span className="text-xs font-mono text-slate-400 uppercase tracking-widest block">Reference Code</span>
@@ -200,7 +206,7 @@ function StatusLookupContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Response SLA Status:</span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400">{result.estimatedResponseTime}</span>
           </div>
@@ -226,8 +232,8 @@ function StatusLookupContent() {
 
 export default function RequestStatusPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
-      <Navbar onOpenCV={() => {}} onOpenPalette={() => {}} />
+    <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+      <SiteNavigation />
 
       <main className="flex-1">
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">

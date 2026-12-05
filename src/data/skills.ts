@@ -15,20 +15,20 @@ export const skillCategories: SkillCategory[] = [
   {
     category: "Programming Languages",
     categoryAr: "لغات البرمجة الأساسية",
-    description: "Core languages used across production backends, systems programming, and hardware firmware.",
+    description: "Core languages for backend applications, algorithms, desktop tools, and embedded firmware.",
     descriptionAr: "اللغات البرمجية المستخدمة في الأنظمة الخلفية، وبرمجة النظم، وفيرموير العتاد المدمج.",
     skills: [
       {
         name: "Java (JDK 17, 21 LTS, 25)",
         level: "Advanced",
-        projectEvidence: "Employee Management API, Crypto Desktop Suite, Library Management System",
-        projectEvidenceAr: "نظام إدارة الموظفين API، حزمة التشفير المكتبية، نظام إدارة المكتبات"
+        projectEvidence: "Object-oriented Java across REST services, Swing desktop applications, and JDBC persistence",
+        projectEvidenceAr: "برمجة كائنية بلغة Java في خدمات REST وتطبيقات Swing المكتبية والتخزين عبر JDBC"
       },
       {
         name: "SQL (Oracle SQL & PostgreSQL)",
         level: "Advanced",
-        projectEvidence: "Oracle Academy Awards (3x), Library System JDBC, Supabase Schemas",
-        projectEvidenceAr: "شهادات Oracle Academy (3x)، قاعدة بيانات المكتبة JDBC، جداول Supabase"
+        projectEvidence: "Oracle Academy Awards (3x), JDBC persistence, Supabase schemas",
+        projectEvidenceAr: "شهادات Oracle Academy (3x) والتخزين عبر JDBC وجداول Supabase"
       },
       {
         name: "TypeScript / JavaScript (ES6+)",
@@ -45,14 +45,20 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Python 3",
         level: "Proficient",
-        projectEvidence: "Classical Cryptography & Cipher Toolkit (69/69 Pytests)",
-        projectEvidenceAr: "حزمة أدوات التشفير الكلاسيكي (اجتياز 69/69 اختبار Pytest)"
+        projectEvidence: "Cryptography algorithms, separate GUI / CLI layers, and unittest test sources",
+        projectEvidenceAr: "خوارزميات التشفير مع فصل الواجهتين الرسومية والطرفية ومصادر اختبارات unittest"
       },
       {
         name: "Embedded C / Arduino C++",
         level: "Proficient",
         projectEvidence: "Troy FireBot Autonomous Firmware, Dual Robotics Suite, LCD Calculator",
         projectEvidenceAr: "فيرموير روبوت الإطفاء Troy FireBot، روبوتات تتبع المسار، الآلة الحاسبة المدمجة"
+      },
+      {
+        name: "Unicode & Bilingual Text Processing",
+        level: "Proficient",
+        projectEvidence: "Arabic normalization, alphabet mapping, and English / Arabic cipher round trips in the Cryptography Toolkit",
+        projectEvidenceAr: "تطبيع النص العربي وربط الحروف واختبارات التشفير والفك بالعربية والإنجليزية في حزمة التشفير"
       }
     ]
   },
@@ -65,11 +71,11 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Spring Boot 3 & 4",
         level: "Proficient",
-        projectEvidence: "Employee Management REST API",
-        projectEvidenceAr: "واجهة برمجة تطبيقات إدارة الموظفين والأقسام (REST API)"
+        projectEvidence: "REST controllers, service-layer logic, and relational persistence in Java applications",
+        projectEvidenceAr: "متحكمات REST ومنطق طبقة الخدمات والتخزين العلائقي في تطبيقات Java"
       },
       {
-        name: "Spring Security 6 & JWT",
+        name: "Spring Security & JWT",
         level: "Proficient",
         projectEvidence: "Stateless Token Authentication & RBAC Filters",
         projectEvidenceAr: "مصادقة التوكن عديمة الحالة (JWT) وترشيح الصلاحيات (RBAC)"
@@ -95,16 +101,28 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Hibernate / JPA & HikariCP",
         level: "Proficient",
-        projectEvidence: "Enterprise connection pooling and relational mappings",
-        projectEvidenceAr: "إدارة مجمعات الاتصال عالية الأداء والربط العلائقي للكائنات (ORM)"
+        projectEvidence: "Relational entity mappings, repository-backed CRUD, and connection-pool configuration",
+        projectEvidenceAr: "ربط الكيانات العلائقية وعمليات CRUD عبر المستودعات وإعداد مجمعات الاتصال"
+      },
+      {
+        name: "Layered Backend Design",
+        level: "Proficient",
+        projectEvidence: "Separate controllers, DTOs, services, and repositories with defined responsibilities",
+        projectEvidenceAr: "فصل المتحكمات وDTOs والخدمات ومستودعات البيانات بمسؤوليات واضحة"
+      },
+      {
+        name: "Request Validation & API Errors",
+        level: "Proficient",
+        projectEvidence: "DTO validation, centralized exception handling, and consistent HTTP responses",
+        projectEvidenceAr: "التحقق من DTOs ومعالجة مركزية للاستثناءات واستجابات HTTP متسقة"
       }
     ]
   },
   {
     category: "Databases & Data Engineering",
     categoryAr: "قواعد البيانات وهندسة البيانات",
-    description: "Relational modeling, transaction isolation, and query optimization.",
-    descriptionAr: "النمذجة العلائقية، وعزل المعاملات (ACID)، وتحسين أداء الاستعلامات.",
+    description: "Relational schemas, SQL persistence, access-policy definitions, and reporting data.",
+    descriptionAr: "تصميم الجداول العلائقية والتخزين بلغة SQL وتعريف سياسات الوصول وتجهيز بيانات التقارير.",
     skills: [
       {
         name: "Oracle Database (11g/19c/21c)",
@@ -115,8 +133,8 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "PostgreSQL & Supabase",
         level: "Proficient",
-        projectEvidence: "GDG NCTU Platform, Row Level Security (RLS) policies",
-        projectEvidenceAr: "منصة GDG NCTU، وسياسات أمان مستوى الصفوف (Row Level Security)"
+        projectEvidence: "GDG schema and RLS policy definitions; deployed policy enforcement requires separate validation",
+        projectEvidenceAr: "مخططات GDG وتعريف سياسات RLS؛ تطبيق السياسات في بيئة النشر يحتاج تحققًا منفصلًا"
       },
       {
         name: "MySQL / MariaDB",
@@ -129,6 +147,12 @@ export const skillCategories: SkillCategory[] = [
         level: "Advanced",
         projectEvidence: "Certified Oracle Database Design, Enterprise Schemas",
         projectEvidenceAr: "تصميم قواعد البيانات المعتمد من أوراكل ومخططات المؤسسات القياسية"
+      },
+      {
+        name: "CSV / JSON Data Export",
+        level: "Proficient",
+        projectEvidence: "Member and committee reporting with CSV / JSON exports and browser-print views in the GDG platform",
+        projectEvidenceAr: "تقارير الأعضاء واللجان وتصدير CSV وJSON وعروض الطباعة من المتصفح في منصة GDG"
       }
     ]
   },
@@ -159,14 +183,20 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Progressive Web Apps (PWA)",
         level: "Proficient",
-        projectEvidence: "MDBoutique Service Worker caching and offline manifest",
-        projectEvidenceAr: "تخزين مؤقت عبر Service Worker ودعم العمل دون اتصال في متجر MDBoutique"
+        projectEvidence: "MDBoutique manifest and network-first service-worker caching with cached fallback",
+        projectEvidenceAr: "ملف manifest وتخزين Service Worker باستراتيجية network-first والرجوع للمحتوى المخزن في MDBoutique"
       },
       {
         name: "HTML5 Semantic & Vanilla CSS",
         level: "Advanced",
         projectEvidence: "Standards-compliant layouts, accessible keyboard navigation",
         projectEvidenceAr: "تخطيطات قياسية متوافقة مع المعايير وتنقل كامل عبر لوحة المفاتيح"
+      },
+      {
+        name: "Client-Side State & Persistence",
+        level: "Proficient",
+        projectEvidence: "Product search, category filters, quantity updates, and a persistent shopping cart in MDBoutique",
+        projectEvidenceAr: "البحث في المنتجات وتصفية الفئات وتحديث الكميات وحفظ حالة سلة التسوق في MDBoutique"
       }
     ]
   },
@@ -215,30 +245,42 @@ export const skillCategories: SkillCategory[] = [
         projectEvidenceAr: "سجل تعديلات منظم، وإدارة الفروع، و22 مستودعاً عاماً موثقاً على GitHub"
       },
       {
-        name: "Automated Testing (Pytest, JUnit)",
+        name: "Automated Testing (unittest, JUnit)",
         level: "Proficient",
-        projectEvidence: "69/69 Pytest suite (100% pass rate in 0.023s), Maven test suites",
-        projectEvidenceAr: "حزمة اختبارات Pytest (نجاح 69/69 بنسبة 100% في 0.023 ثانية)، واختبارات Maven"
+        projectEvidence: "Cryptography: 69 core + 24 multilingual unittest methods; familiarity with Java context-load testing",
+        projectEvidenceAr: "التشفير: 69 دالة unittest أساسية و24 للغات، مع معرفة باختبارات تحميل السياق في Java"
       },
       {
         name: "TypeScript Strict Mode",
         level: "Proficient",
-        projectEvidence: "Zero-error type safety across complete full-stack web platforms",
-        projectEvidenceAr: "سلامة الأنواع البرمجية بدون أي أخطاء عبر منصات الويب المتكاملة"
+        projectEvidence: "Typed components and data contracts, compiler checks, and review of cross-file changes",
+        projectEvidenceAr: "مكونات وعقود بيانات محددة الأنواع وفحوصات المترجم ومراجعة التعديلات المترابطة بين الملفات"
       },
       {
         name: "Apache Maven",
         level: "Proficient",
         projectEvidence: "Dependency lifecycle, plugin configuration, multi-module packaging",
         projectEvidenceAr: "إدارة دورة حياة الاعتماديات، وإعداد الإضافات وحزم البناء"
+      },
+      {
+        name: "Boundary & Regression Test Design",
+        level: "Proficient",
+        projectEvidence: "Cipher round trips, invalid keys, edge-length inputs, and multilingual cases in the Cryptography Toolkit",
+        projectEvidenceAr: "اختبارات التشفير والفك والمفاتيح غير الصالحة وأطوال المدخلات الحدية والنصوص متعددة اللغات في حزمة التشفير"
+      },
+      {
+        name: "Code Review & Debugging",
+        level: "Proficient",
+        projectEvidence: "Trace logic across layers, inspect diffs, and validate changes with project-specific type, build, and test checks",
+        projectEvidenceAr: "تتبع المنطق بين الطبقات وفحص فروق الملفات والتحقق من التعديلات بفحوصات الأنواع والبناء والاختبارات المناسبة"
       }
     ]
   },
   {
     category: "AI-Assisted Development & Engineering",
     categoryAr: "التطوير والهندسة المدعومة بالذكاء الاصطناعي",
-    description: "Modern AI coding agents, structured prompt engineering, and disciplined 10-stage workflows.",
-    descriptionAr: "وكلاء البرمجة الأذكياء، وهندسة الأوامر المهيكلة، وسير العمل المنظم من 10 مراحل.",
+    description: "OpenAI Codex, Claude Code, and existing AI development tools; context engineering, codebase reasoning, bounded agent tasks, and human-reviewed implementation.",
+    descriptionAr: "استخدام OpenAI Codex وClaude Code وأدوات التطوير الذكية الحالية، مع هندسة السياق وفهم المشاريع وتنظيم مهام الوكلاء والتنفيذ المصحوب بمراجعة بشرية.",
     skills: [
       {
         name: "Cursor (AI Code Editor)",
@@ -250,7 +292,7 @@ export const skillCategories: SkillCategory[] = [
         name: "Google Antigravity",
         level: "Proficient",
         projectEvidence: "Agentic task orchestration, multi-file execution & CLI workflows",
-        projectEvidenceAr: "تنظيم المهام عبر الوكلاء الأذكياء، والتنفيذ المتوازي والتحقق عبر التيرمينال"
+        projectEvidenceAr: "تنظيم المهام عبر الوكلاء الأذكياء وتنفيذ تعديلات متعددة الملفات والتحقق عبر التيرمينال"
       },
       {
         name: "Trae (Adaptive AI IDE)",
@@ -267,8 +309,32 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "10-Stage Workflow Planning",
         level: "Advanced",
-        projectEvidence: "Requirement decomposition, human-in-the-loop review, zero-error builds",
-        projectEvidenceAr: "تفكيك المتطلبات، والمراجعة البشرية الدقيقة، واجتياز البناء بصفر أخطاء"
+        projectEvidence: "Requirement decomposition, implementation planning, human review, and project-specific verification",
+        projectEvidenceAr: "تفكيك المتطلبات وتخطيط التنفيذ والمراجعة البشرية والتحقق المناسب لكل مشروع"
+      },
+      {
+        name: "Context Engineering",
+        level: "Proficient",
+        projectEvidence: "Ground tasks in relevant files, architecture, project conventions, constraints, and acceptance criteria",
+        projectEvidenceAr: "تجهيز المهام بالملفات ذات الصلة والمعمارية وقواعد المشروع والقيود ومعايير القبول"
+      },
+      {
+        name: "Codebase Reasoning & Multi-File Changes",
+        level: "Proficient",
+        projectEvidence: "Inspect existing responsibilities and guide related changes across typed components, backend layers, and data structures",
+        projectEvidenceAr: "فهم مسؤوليات الكود القائم وتوجيه تعديلات مترابطة في المكونات والطبقات الخلفية وهياكل البيانات"
+      },
+      {
+        name: "Agent Workflow Coordination",
+        level: "Proficient",
+        projectEvidence: "Define agent roles, file scope, task boundaries, and human review checkpoints before implementation",
+        projectEvidenceAr: "تحديد أدوار الوكلاء ونطاق الملفات وحدود المهمة ونقاط المراجعة البشرية قبل التنفيذ"
+      },
+      {
+        name: "AI-Assisted Testing & Debugging",
+        level: "Proficient",
+        projectEvidence: "Use AI to explore edge cases and test ideas, then review algorithm behavior and check the actual results",
+        projectEvidenceAr: "الاستعانة بالذكاء الاصطناعي لاستكشاف الحالات الحدية وأفكار الاختبار ثم مراجعة سلوك الخوارزميات والنتائج الفعلية"
       }
     ]
   }

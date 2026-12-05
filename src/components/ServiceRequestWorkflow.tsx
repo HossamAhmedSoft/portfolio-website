@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useId } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { 
@@ -10,6 +10,7 @@ import {
   projectPlatforms, 
   priorityLevels 
 } from "@/data/services";
+import { serviceExplanations } from "@/data/plain-language";
 import { useLanguage } from "./LanguageProvider";
 import { trackEvent } from "@/lib/analytics";
 import { 
@@ -23,16 +24,21 @@ import {
   Send, 
   ShieldCheck, 
   Clock, 
-  FileText, 
-  ExternalLink,
   ChevronRight
 } from "lucide-react";
 
 export function ServiceRequestWorkflow() {
   const searchParams = useSearchParams();
-  const initialServiceFromUrl = searchParams.get("service") || "website-development";
+  const serviceFromUrl = searchParams.get("service");
+  const validServiceFromUrl = servicesCatalog.some((item) => item.id === serviceFromUrl) ? serviceFromUrl : null;
+  const initialServiceFromUrl = validServiceFromUrl || "website-development";
   const { isAr } = useLanguage();
   const honeypotId = useId();
+  const formId = useId();
+  const workflowRef = useRef<HTMLDivElement>(null);
+  const successRef = useRef<HTMLHeadingElement>(null);
+  const focusStepRef = useRef(false);
+  const fieldId = (name: string) => `${formId}-${name}`;
 
   // Active step (1 to 6)
   const [currentStep, setCurrentStep] = useState(1);
@@ -78,17 +84,37 @@ export function ServiceRequestWorkflow() {
     estimatedResponseTime: string;
   } | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
+  const [copyError, setCopyError] = useState("");
+  const [previousUrlService, setPreviousUrlService] = useState(serviceFromUrl);
 
-  // Synchronize preselected service from URL if available
+  // A changed, valid URL selection updates only this field, preserving the draft.
+  if (previousUrlService !== serviceFromUrl) {
+    setPreviousUrlService(serviceFromUrl);
+    if (validServiceFromUrl) setFormData((prev) => ({ ...prev, primaryService: validServiceFromUrl }));
+  }
+
   useEffect(() => {
-    const s = searchParams.get("service");
-    if (s && servicesCatalog.some((item) => item.id === s)) {
-      setFormData((prev) => ({ ...prev, primaryService: s }));
+    if (submitSuccess) successRef.current?.focus();
+    else if (focusStepRef.current) {
+      workflowRef.current?.querySelector<HTMLElement>('[data-step-content] h2')?.focus();
+      focusStepRef.current = false;
     }
-  }, [searchParams]);
+  }, [currentStep, submitSuccess]);
+
+  const fieldProps = (name: string) => ({
+    id: fieldId(name),
+    name,
+    "aria-invalid": Boolean(errors[name]),
+    "aria-describedby": errors[name] ? fieldId(`${name}-error`) : undefined,
+  });
+
+  const focusError = (newErrors: Record<string, string>) => {
+    requestAnimationFrame(() => document.getElementById(fieldId(Object.keys(newErrors)[0]))?.focus());
+  };
 
   // Find active service metadata
   const selectedService = servicesCatalog.find((s) => s.id === formData.primaryService) || servicesCatalog[0];
+  const selectedServiceTitle = serviceExplanations[selectedService.id]?.[isAr ? "ar" : "en"].title ?? (isAr ? selectedService.ar.name : selectedService.name);
 
   const handleContextualChange = (questionId: string, value: string) => {
     setFormData((prev) => ({
@@ -111,11 +137,11 @@ export function ServiceRequestWorkflow() {
   };
 
   // Step Validation
-  const validateStep = (stepNumber: number): boolean => {
+  const getStepErrors = (stepNumber: number): Record<string, string> => {
     const newErrors: Record<string, string> = {};
 
     if (stepNumber === 1) {
-      if (!formData.primaryService) {
+      if (!servicesCatalog.some((item) => item.id === formData.primaryService)) {
         newErrors.primaryService = isAr ? "يرجى اختيار الخدمة الأساسية" : "Please select a primary service.";
       }
     }
@@ -127,8 +153,13 @@ export function ServiceRequestWorkflow() {
       if (!formData.description.trim() || formData.description.trim().length < 15) {
         newErrors.description = isAr ? "يرجى كتابة وصف أولي للمشروع (15 حرفاً على الأقل)" : "Please describe your project (at least 15 characters).";
       }
-      if (formData.referenceUrl && !/^https?:\/\//i.test(formData.referenceUrl)) {
-        newErrors.referenceUrl = isAr ? "الرابط يجب أن يبدأ بـ http:// أو https://" : "URL must start with http:// or https://";
+      if (formData.referenceUrl) {
+        try {
+          const reference = new URL(formData.referenceUrl);
+          if (!/^https?:$/.test(reference.protocol) || !reference.hostname) throw new Error("Invalid reference URL");
+        } catch {
+          newErrors.referenceUrl = isAr ? "اكتب رابطًا صحيحًا يبدأ بـ http:// أو https://" : "Enter a valid URL starting with http:// or https://";
+        }
       }
       // Check required contextual questions
       selectedService.contextualQuestions.forEach((q) => {
@@ -154,30 +185,42 @@ export function ServiceRequestWorkflow() {
       }
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
   };
 
   const handleNext = () => {
-    if (validateStep(currentStep)) {
+    const nextErrors = getStepErrors(currentStep);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) {
       trackEvent("ServiceRequest", "step_advanced", `Step ${currentStep} to ${currentStep + 1}`);
+      focusStepRef.current = true;
       setCurrentStep((prev) => Math.min(prev + 1, 6));
-      window.scrollTo({ top: 180, behavior: "smooth" });
-    }
+    } else focusError(nextErrors);
   };
 
   const handleBack = () => {
+    setErrors({});
+    focusStepRef.current = true;
     setCurrentStep((prev) => Math.max(prev - 1, 1));
-    window.scrollTo({ top: 180, behavior: "smooth" });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    if (currentStep < 6) {
+      handleNext();
+      return;
+    }
 
     // Final comprehensive validation
-    if (!validateStep(1) || !validateStep(2) || !validateStep(4) || !validateStep(5)) {
-      setCurrentStep(2);
-      return;
+    for (const step of [1, 2, 4, 5]) {
+      const stepErrors = getStepErrors(step);
+      if (Object.keys(stepErrors).length) {
+        setErrors(stepErrors);
+        setCurrentStep(step);
+        focusError(stepErrors);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -202,7 +245,6 @@ export function ServiceRequestWorkflow() {
           estimatedResponseTime: data.estimatedResponseTime || "Within 24 business hours",
         });
         setSubmitSuccess(true);
-        window.scrollTo({ top: 120, behavior: "smooth" });
       } else {
         trackEvent("ServiceRequest", "submission_error", data.error || "Failed");
         setErrors({ form: data.error || "Submission failed. Please try again." });
@@ -215,18 +257,24 @@ export function ServiceRequestWorkflow() {
     }
   };
 
-  const handleCopyReference = () => {
+  const handleCopyReference = async () => {
     if (submissionResult?.reference) {
-      navigator.clipboard.writeText(submissionResult.reference);
-      setCopiedRef(true);
-      setTimeout(() => setCopiedRef(false), 2500);
+      try {
+        await navigator.clipboard.writeText(submissionResult.reference);
+        setCopyError("");
+        setCopiedRef(true);
+        setTimeout(() => setCopiedRef(false), 2500);
+      } catch {
+        setCopiedRef(false);
+        setCopyError(isAr ? "تعذر النسخ. يمكنك تحديد الرقم ونسخه يدويًا." : "Copy unavailable. Select and copy the reference manually.");
+      }
     }
   };
 
   // SUCCESS VIEW
   if (submitSuccess && submissionResult) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-12">
+      <div className="obs-request-workflow max-w-3xl mx-auto px-4 py-12">
         <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-[#0F172A] border border-emerald-500/30 shadow-2xl space-y-6 text-center">
           <div className="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-400 text-emerald-500 flex items-center justify-center mx-auto shadow-md shadow-emerald-500/20">
             <CheckCircle2 className="w-9 h-9" />
@@ -236,7 +284,7 @@ export function ServiceRequestWorkflow() {
             <span className="text-xs font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold block">
               {isAr ? "تم استلام الطلب بنجاح" : "Service Request Confirmed"}
             </span>
-            <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h2 ref={successRef} tabIndex={-1} className="text-3xl font-extrabold text-slate-900 dark:text-white">
               {isAr ? "شكراً لتواصلك وثقتك المهنية" : "Thank You, Your Request Has Been Logged"}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto">
@@ -249,7 +297,7 @@ export function ServiceRequestWorkflow() {
             <span className="text-xs font-mono text-slate-500 dark:text-slate-400 block">
               {isAr ? "الرقم المرجعي الموحد لطلبك:" : "Unique Tracking Reference:"}
             </span>
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <span className="text-xl sm:text-2xl font-mono font-extrabold text-sky-600 dark:text-sky-400">
                 {submissionResult.reference}
               </span>
@@ -264,10 +312,11 @@ export function ServiceRequestWorkflow() {
               </button>
             </div>
             {copiedRef && (
-              <span className="text-xs text-emerald-500 font-mono block">
+              <span role="status" className="text-xs text-emerald-500 font-mono block">
                 {isAr ? "تم نسخ الرقم المرجعي للحافظة!" : "Copied to clipboard!"}
               </span>
             )}
+            <p role="status" className="text-sm text-rose-700 dark:text-rose-300 empty:hidden">{copyError}</p>
           </div>
 
           {/* SLA & Direct Follow-up */}
@@ -331,10 +380,10 @@ export function ServiceRequestWorkflow() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 sm:py-12">
+    <div ref={workflowRef} className="obs-request-workflow max-w-4xl mx-auto px-4 py-8 sm:py-12">
       {/* Progress Stepper Bar */}
       <div className="mb-10">
-        <div className="grid grid-cols-6 gap-2 sm:gap-3 text-center">
+        <div className="obs-request-stepper grid grid-cols-6 gap-2 sm:gap-3 text-center" aria-label={isAr ? "خطوات الطلب" : "Request steps"}>
           {stepTitles.map((step) => {
             const isActive = currentStep === step.num;
             const isCompleted = currentStep > step.num;
@@ -344,8 +393,10 @@ export function ServiceRequestWorkflow() {
                 key={step.num}
                 type="button"
                 onClick={() => {
-                  if (step.num < currentStep) setCurrentStep(step.num);
+                  if (step.num < currentStep) { setErrors({}); focusStepRef.current = true; setCurrentStep(step.num); }
                 }}
+                aria-label={`${step.num}. ${step.title}`}
+                aria-current={isActive ? "step" : undefined}
                 disabled={step.num > currentStep}
                 className={`flex flex-col items-center gap-1.5 p-2 rounded-xl text-xs transition-all ${
                   isActive
@@ -355,7 +406,7 @@ export function ServiceRequestWorkflow() {
                     : "text-slate-400 opacity-60 cursor-not-allowed"
                 }`}
               >
-                <div
+                <span
                   className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-mono text-xs sm:text-sm font-bold border ${
                     isActive
                       ? "bg-sky-500 text-white border-sky-400 shadow-md shadow-sky-500/30"
@@ -365,7 +416,7 @@ export function ServiceRequestWorkflow() {
                   }`}
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : step.num}
-                </div>
+                </span>
                 <span className="hidden sm:inline text-[11px] leading-tight truncate max-w-full">
                   {step.title}
                 </span>
@@ -385,14 +436,14 @@ export function ServiceRequestWorkflow() {
 
       {/* General Form Error Banner */}
       {errors.form && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-center gap-3 text-sm">
+        <div role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-center gap-3 text-sm">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{errors.form}</span>
         </div>
       )}
 
       {/* Multi-step Container Card */}
-      <form onSubmit={handleSubmit} className="p-6 sm:p-10 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-8">
+      <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="p-6 sm:p-10 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-8">
         
         {/* Invisible Honeypot Field */}
         <div style={{ display: "none" }} aria-hidden="true">
@@ -410,18 +461,18 @@ export function ServiceRequestWorkflow() {
 
         {/* ================= STEP 1: SERVICE SELECTION ================= */}
         {currentStep === 1 && (
-          <div className="space-y-6">
+          <div data-step-content className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 tabIndex={-1} className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "الخطوة 1: اختيار الخدمة الأساسية" : "Step 1: Choose Primary Service"}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {isAr ? "حدد الخدمة التي تطابق جوهر متطلبات مشروعك التقني." : "Select the category that best fits the core objective of your project."}
+                {isAr ? "اختار أقرب حاجة لفكرتك. مش لازم تعرف أسماء التقنيات." : "Pick the closest match to your idea. You do not need to know the technology names."}
               </p>
             </div>
 
             {errors.primaryService && (
-              <span className="text-xs text-rose-500 font-medium block">{errors.primaryService}</span>
+              <span id={fieldId("primaryService-error")} role="alert" className="text-xs text-rose-500 font-medium block">{errors.primaryService}</span>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -431,6 +482,9 @@ export function ServiceRequestWorkflow() {
                   <button
                     key={service.id}
                     type="button"
+                    id={service.id === servicesCatalog[0].id ? fieldId("primaryService") : undefined}
+                    aria-pressed={isSelected}
+                    aria-describedby={errors.primaryService ? fieldId("primaryService-error") : undefined}
                     onClick={() => setFormData({ ...formData, primaryService: service.id })}
                     className={`p-4 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
@@ -438,23 +492,23 @@ export function ServiceRequestWorkflow() {
                         : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/40 dark:bg-slate-900/30"
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
+                    <span className="block">
+                      <span className="flex items-center justify-between gap-2 mb-2">
                         <span className="font-bold text-sm text-slate-900 dark:text-white">
-                          {isAr ? service.ar.name : service.name}
+                          {serviceExplanations[service.id]?.[isAr ? "ar" : "en"].title ?? (isAr ? service.ar.name : service.name)}
                         </span>
-                        <div
+                        <span
                           className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                             isSelected ? "border-sky-500 bg-sky-500 text-white" : "border-slate-400"
                           }`}
                         >
                           {isSelected && <Check className="w-3 h-3" />}
-                        </div>
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        {isAr ? service.ar.shortDescription : service.shortDescription}
-                      </p>
-                    </div>
+                        </span>
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        {serviceExplanations[service.id]?.[isAr ? "ar" : "en"].description ?? (isAr ? service.ar.shortDescription : service.shortDescription)}
+                      </span>
+                    </span>
                   </button>
                 );
               })}
@@ -462,10 +516,11 @@ export function ServiceRequestWorkflow() {
 
             {/* Optional Secondary Service */}
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+              <label htmlFor={fieldId("secondaryService")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 {isAr ? "خدمة ثانوية إضافية (اختياري)" : "Secondary Service (Optional Add-on)"}
               </label>
               <select
+                {...fieldProps("secondaryService")}
                 value={formData.secondaryService}
                 onChange={(e) => setFormData({ ...formData, secondaryService: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -475,7 +530,7 @@ export function ServiceRequestWorkflow() {
                   .filter((s) => s.id !== formData.primaryService)
                   .map((s) => (
                     <option key={s.id} value={s.id}>
-                      {isAr ? s.ar.name : s.name}
+                      {serviceExplanations[s.id]?.[isAr ? "ar" : "en"].title ?? (isAr ? s.ar.name : s.name)}
                     </option>
                   ))}
               </select>
@@ -485,22 +540,23 @@ export function ServiceRequestWorkflow() {
 
         {/* ================= STEP 2: PROJECT DETAILS ================= */}
         {currentStep === 2 && (
-          <div className="space-y-6">
+          <div data-step-content className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 tabIndex={-1} className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "الخطوة 2: مواصفات وتفاصيل المشروع" : "Step 2: Project Specifications"}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {isAr ? "كلما كانت المتطلبات أوضح، كان التقييم التقني والتقدير الزمني أدق." : "Provide structural context and specifications to tailor the architecture."}
+                {isAr ? "احكي فكرتك، ومين هيستخدمها، وإيه اللي محتاجه يحصل." : "Describe your idea, who will use it, and what you need it to do."}
               </p>
             </div>
 
             {/* Project Title */}
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+              <label htmlFor={fieldId("projectTitle")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 {isAr ? "عنوان أو اسم المشروع *" : "Project Title or Working Name *"}
               </label>
               <input
+                {...fieldProps("projectTitle")}
                 type="text"
                 required
                 placeholder={isAr ? "مثال: نظام إدارة حجوزات العيادات الطبية" : "e.g., Enterprise Logistics Management REST API"}
@@ -511,16 +567,17 @@ export function ServiceRequestWorkflow() {
                 }`}
               />
               {errors.projectTitle && (
-                <span className="text-xs text-rose-500 mt-1 block">{errors.projectTitle}</span>
+                <span id={fieldId("projectTitle-error")} role="alert" className="text-xs text-rose-500 mt-1 block">{errors.projectTitle}</span>
               )}
             </div>
 
             {/* Problem & Description */}
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+              <label htmlFor={fieldId("description")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 {isAr ? "المشكلة المراد حلها أو وصف الفكرة *" : "Problem to Solve or Idea Description *"}
               </label>
               <textarea
+                {...fieldProps("description")}
                 rows={4}
                 required
                 placeholder={isAr ? "صف المشكلة التشغيلية أو الفكرة التي ترغب في بنائها..." : "Describe the operational workflow, problem to solve, or system you want to construct..."}
@@ -531,16 +588,17 @@ export function ServiceRequestWorkflow() {
                 }`}
               />
               {errors.description && (
-                <span className="text-xs text-rose-500 mt-1 block">{errors.description}</span>
+                <span id={fieldId("description-error")} role="alert" className="text-xs text-rose-500 mt-1 block">{errors.description}</span>
               )}
             </div>
 
             {/* Project Goals & Core Features */}
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+              <label htmlFor={fieldId("projectGoals")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 {isAr ? "الأهداف والميزات الأساسية المتوقعة" : "Expected Key Features & Goals"}
               </label>
               <textarea
+                {...fieldProps("projectGoals")}
                 rows={3}
                 placeholder={isAr ? "مثال: 1. مصادقة آمنة للمستخدمين، 2. توليد تقارير PDF، 3. لوحة تحكم إحصائية" : "e.g., 1. User authentication with roles, 2. Automated PDF invoice generation, 3. Real-time telemetry dashboard"}
                 value={formData.projectGoals}
@@ -552,10 +610,11 @@ export function ServiceRequestWorkflow() {
             {/* Project Stage & Target Platforms Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("projectStage")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "مرحلة المشروع الحالية" : "Current Project Stage"}
                 </label>
                 <select
+                  {...fieldProps("projectStage")}
                   value={formData.projectStage}
                   onChange={(e) => setFormData({ ...formData, projectStage: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -569,10 +628,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("targetAudience")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "الجمهور أو المستخدمين المستهدفين" : "Target Audience / Users"}
                 </label>
                 <input
+                  {...fieldProps("targetAudience")}
                   type="text"
                   placeholder={isAr ? "مثال: موظفو الشركة، طلاب الجامعة، عملاء المتجر" : "e.g., Internal company employees, college students, consumers"}
                   value={formData.targetAudience}
@@ -584,16 +644,17 @@ export function ServiceRequestWorkflow() {
 
             {/* Target Platforms */}
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
+              <p id={fieldId("platforms-label")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
                 {isAr ? "المنصات المطلوبة" : "Required Target Platforms"}
-              </label>
-              <div className="flex flex-wrap gap-2">
+              </p>
+              <div role="group" aria-labelledby={fieldId("platforms-label")} className="flex flex-wrap gap-2">
                 {projectPlatforms.map((p) => {
                   const isChecked = formData.platforms.includes(p.id);
                   return (
                     <button
                       key={p.id}
                       type="button"
+                      aria-pressed={isChecked}
                       onClick={() => handlePlatformToggle(p.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
                         isChecked
@@ -612,10 +673,11 @@ export function ServiceRequestWorkflow() {
             {/* Preferred Technologies & Reference URL */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("preferredTechnologies")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "التقنيات المفضلة (إن وجدت)" : "Preferred Technologies (if any)"}
                 </label>
                 <input
+                  {...fieldProps("preferredTechnologies")}
                   type="text"
                   placeholder={isAr ? "مثال: Java, Spring Boot, Next.js, Oracle" : "e.g., Java 21, Spring Boot, PostgreSQL, Next.js"}
                   value={formData.preferredTechnologies}
@@ -625,10 +687,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("referenceUrl")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "رابط مرجعي أو مستودع قائم (اختياري)" : "Reference URL / Repository (Optional)"}
                 </label>
                 <input
+                  {...fieldProps("referenceUrl")}
                   type="url"
                   placeholder="https://example.com or GitHub URL"
                   value={formData.referenceUrl}
@@ -638,7 +701,7 @@ export function ServiceRequestWorkflow() {
                   }`}
                 />
                 {errors.referenceUrl && (
-                  <span className="text-xs text-rose-500 mt-1 block">{errors.referenceUrl}</span>
+                  <span id={fieldId("referenceUrl-error")} role="alert" className="text-xs text-rose-500 mt-1 block">{errors.referenceUrl}</span>
                 )}
               </div>
             </div>
@@ -650,8 +713,8 @@ export function ServiceRequestWorkflow() {
                   <ShieldCheck className="w-4 h-4 text-sky-500" />
                   <span>
                     {isAr
-                      ? `أسئلة تفصيلية خاصة بخدمة: ${selectedService.ar.name}`
-                      : `Contextual Questions for ${selectedService.name}`}
+                      ? `شوية تفاصيل عن: ${selectedServiceTitle}`
+                      : `A Few Details About: ${selectedServiceTitle}`}
                   </span>
                 </div>
 
@@ -662,11 +725,13 @@ export function ServiceRequestWorkflow() {
 
                     return (
                       <div key={q.id}>
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                        <label htmlFor={fieldId(`ctx_${q.id}`)} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                           {q.label} {q.required && "*"}
                         </label>
                         {q.type === "select" && q.options ? (
                           <select
+                            {...fieldProps(`ctx_${q.id}`)}
+                            aria-required={q.required}
                             value={val}
                             onChange={(e) => handleContextualChange(q.id, e.target.value)}
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -680,6 +745,8 @@ export function ServiceRequestWorkflow() {
                           </select>
                         ) : q.type === "textarea" ? (
                           <textarea
+                            {...fieldProps(`ctx_${q.id}`)}
+                            aria-required={q.required}
                             rows={2}
                             placeholder={q.placeholder}
                             value={val}
@@ -688,6 +755,8 @@ export function ServiceRequestWorkflow() {
                           />
                         ) : (
                           <input
+                            {...fieldProps(`ctx_${q.id}`)}
+                            aria-required={q.required}
                             type="text"
                             placeholder={q.placeholder}
                             value={val}
@@ -695,7 +764,7 @@ export function ServiceRequestWorkflow() {
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                           />
                         )}
-                        {err && <span className="text-xs text-rose-500 mt-1 block">{err}</span>}
+                        {err && <span id={fieldId(`ctx_${q.id}-error`)} role="alert" className="text-xs text-rose-500 mt-1 block">{err}</span>}
                       </div>
                     );
                   })}
@@ -707,9 +776,9 @@ export function ServiceRequestWorkflow() {
 
         {/* ================= STEP 3: BUDGET AND TIMELINE ================= */}
         {currentStep === 3 && (
-          <div className="space-y-6">
+          <div data-step-content className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 tabIndex={-1} className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "الخطوة 3: الميزانية التقديرية والجدول الزمني" : "Step 3: Budget Range & Timeline"}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -719,16 +788,17 @@ export function ServiceRequestWorkflow() {
 
             {/* Budget Range Radio Grid */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <p id={fieldId("budget-label")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 {isAr ? "نطاق الميزانية التقديري" : "Estimated Budget Bracket"}
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              </p>
+              <div role="group" aria-labelledby={fieldId("budget-label")} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {budgetRanges.map((range) => {
                   const isChecked = formData.budgetRange === range.id;
                   return (
                     <button
                       key={range.id}
                       type="button"
+                      aria-pressed={isChecked}
                       onClick={() => setFormData({ ...formData, budgetRange: range.id })}
                       className={`p-3.5 rounded-xl border text-start transition-all cursor-pointer flex items-center justify-between ${
                         isChecked
@@ -739,13 +809,13 @@ export function ServiceRequestWorkflow() {
                       <span className="text-xs sm:text-sm font-medium text-slate-900 dark:text-white">
                         {isAr ? range.labelAr : range.label}
                       </span>
-                      <div
+                      <span
                         className={`w-4 h-4 rounded-full border shrink-0 mx-2 flex items-center justify-center ${
                           isChecked ? "border-sky-500 bg-sky-500 text-white" : "border-slate-400"
                         }`}
                       >
                         {isChecked && <Check className="w-2.5 h-2.5" />}
-                      </div>
+                      </span>
                     </button>
                   );
                 })}
@@ -755,10 +825,11 @@ export function ServiceRequestWorkflow() {
             {/* Timeline Dates */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("startDate")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "تاريخ البدء المرغوب" : "Desired Start Date"}
                 </label>
                 <input
+                  {...fieldProps("startDate")}
                   type="date"
                   value={formData.startDate}
                   onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
@@ -767,10 +838,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("targetDeadline")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "الموعد النهائي المستهدف للتسليم" : "Desired Completion Deadline"}
                 </label>
                 <input
+                  {...fieldProps("targetDeadline")}
                   type="date"
                   value={formData.targetDeadline}
                   onChange={(e) => setFormData({ ...formData, targetDeadline: e.target.value })}
@@ -782,10 +854,11 @@ export function ServiceRequestWorkflow() {
             {/* Flexibility & Priority */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("deadlineFlexibility")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "مرونة الموعد النهائي" : "Deadline Flexibility"}
                 </label>
                 <select
+                  {...fieldProps("deadlineFlexibility")}
                   value={formData.deadlineFlexibility}
                   onChange={(e) => setFormData({ ...formData, deadlineFlexibility: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -797,10 +870,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("priority")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "أولوية المراجعة" : "Project Priority"}
                 </label>
                 <select
+                  {...fieldProps("priority")}
                   value={formData.priority}
                   onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -830,9 +904,9 @@ export function ServiceRequestWorkflow() {
 
         {/* ================= STEP 4: CLIENT CONTACT DETAILS ================= */}
         {currentStep === 4 && (
-          <div className="space-y-6">
+          <div data-step-content className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 tabIndex={-1} className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "الخطوة 4: بيانات التواصل" : "Step 4: Contact Information"}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -842,10 +916,12 @@ export function ServiceRequestWorkflow() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("clientName")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "الاسم الكامل *" : "Full Name *"}
                 </label>
                 <input
+                  {...fieldProps("clientName")}
+                  autoComplete="name"
                   type="text"
                   required
                   placeholder={isAr ? "الاسم الكامل" : "Your Name"}
@@ -856,15 +932,17 @@ export function ServiceRequestWorkflow() {
                   }`}
                 />
                 {errors.clientName && (
-                  <span className="text-xs text-rose-500 mt-1 block">{errors.clientName}</span>
+                  <span id={fieldId("clientName-error")} role="alert" className="text-xs text-rose-500 mt-1 block">{errors.clientName}</span>
                 )}
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("clientEmail")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "البريد الإلكتروني *" : "Email Address *"}
                 </label>
                 <input
+                  {...fieldProps("clientEmail")}
+                  autoComplete="email"
                   type="email"
                   required
                   placeholder="client@example.com"
@@ -875,17 +953,19 @@ export function ServiceRequestWorkflow() {
                   }`}
                 />
                 {errors.clientEmail && (
-                  <span className="text-xs text-rose-500 mt-1 block">{errors.clientEmail}</span>
+                  <span id={fieldId("clientEmail-error")} role="alert" className="text-xs text-rose-500 mt-1 block">{errors.clientEmail}</span>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("organization")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "الشركة أو المؤسسة (اختياري)" : "Company / Organization (Optional)"}
                 </label>
                 <input
+                  {...fieldProps("organization")}
+                  autoComplete="organization"
                   type="text"
                   placeholder={isAr ? "اسم الشركة أو الجامعة" : "Organization or University"}
                   value={formData.organization}
@@ -895,10 +975,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("preferredCommunication")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "وسيلة التواصل المفضلة" : "Preferred Communication Method"}
                 </label>
                 <select
+                  {...fieldProps("preferredCommunication")}
                   value={formData.preferredCommunication}
                   onChange={(e) =>
                     setFormData({
@@ -917,10 +998,11 @@ export function ServiceRequestWorkflow() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("contactHandle")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "رقم الهاتف أو حساب التواصل (اختياري)" : "Phone / Handle / WhatsApp Number (Optional)"}
                 </label>
                 <input
+                  {...fieldProps("contactHandle")}
                   type="text"
                   placeholder="+20 128 667 7999"
                   value={formData.contactHandle}
@@ -930,10 +1012,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("countryOrTimezone")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "الدولة أو المنطقة الزمنية (اختياري)" : "Country or Timezone (Optional)"}
                 </label>
                 <input
+                  {...fieldProps("countryOrTimezone")}
                   type="text"
                   placeholder={isAr ? "مصر (GMT+2)" : "Egypt / GMT+2"}
                   value={formData.countryOrTimezone}
@@ -947,9 +1030,9 @@ export function ServiceRequestWorkflow() {
 
         {/* ================= STEP 5: NOTES & CONSENT ================= */}
         {currentStep === 5 && (
-          <div className="space-y-6">
+          <div data-step-content className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 tabIndex={-1} className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "الخطوة 5: ملاحظات إضافية والموافقة" : "Step 5: Additional Information & Consent"}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -958,10 +1041,11 @@ export function ServiceRequestWorkflow() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+              <label htmlFor={fieldId("additionalNotes")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 {isAr ? "ملاحظات إضافية" : "Additional Notes or Clarifications"}
               </label>
               <textarea
+                {...fieldProps("additionalNotes")}
                 rows={3}
                 placeholder={isAr ? "أي معلومات أو شروط خاصة ترغب في توضيحها..." : "Add any specific context, hosting restrictions, or questions..."}
                 value={formData.additionalNotes}
@@ -972,10 +1056,11 @@ export function ServiceRequestWorkflow() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("preferredLanguage")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "لغة النقاش المفضلة" : "Preferred Language"}
                 </label>
                 <select
+                  {...fieldProps("preferredLanguage")}
                   value={formData.preferredLanguage}
                   onChange={(e) => setFormData({ ...formData, preferredLanguage: e.target.value as "en" | "ar" })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -986,10 +1071,11 @@ export function ServiceRequestWorkflow() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <label htmlFor={fieldId("referralSource")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   {isAr ? "كيف تعرفت على ملفي الشخصي؟ (اختياري)" : "How did you find my portfolio? (Optional)"}
                 </label>
                 <input
+                  {...fieldProps("referralSource")}
                   type="text"
                   placeholder={isAr ? "GitHub / LinkedIn / توصية شخصية" : "GitHub / LinkedIn / Search / Referral"}
                   value={formData.referralSource}
@@ -1003,6 +1089,7 @@ export function ServiceRequestWorkflow() {
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
+                  {...fieldProps("consentGiven")}
                   type="checkbox"
                   required
                   checked={formData.consentGiven}
@@ -1030,7 +1117,7 @@ export function ServiceRequestWorkflow() {
                 </span>
               </label>
               {errors.consentGiven && (
-                <span className="text-xs text-rose-500 mt-1 block">{errors.consentGiven}</span>
+                <span id={fieldId("consentGiven-error")} role="alert" className="text-xs text-rose-500 mt-1 block">{errors.consentGiven}</span>
               )}
             </div>
           </div>
@@ -1038,9 +1125,9 @@ export function ServiceRequestWorkflow() {
 
         {/* ================= STEP 6: REVIEW AND SUBMIT ================= */}
         {currentStep === 6 && (
-          <div className="space-y-6">
+          <div data-step-content className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 tabIndex={-1} className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "الخطوة 6: مراجعة الطلب وتأكيد الإرسال" : "Step 6: Review & Confirm Submission"}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -1053,7 +1140,7 @@ export function ServiceRequestWorkflow() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "الخدمة الأساسية" : "Primary Service"}</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{selectedService.name}</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{selectedServiceTitle}</span>
                 </div>
                 <div>
                   <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "عنوان المشروع" : "Project Title"}</span>
@@ -1108,7 +1195,7 @@ export function ServiceRequestWorkflow() {
         )}
 
         {/* Action Controls Navigation */}
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="obs-request-actions pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-3 items-center justify-between">
           {currentStep > 1 ? (
             <button
               type="button"

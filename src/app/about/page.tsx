@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { 
@@ -43,10 +43,10 @@ const breadcrumbSchema = {
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+    <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
       <JsonLd data={breadcrumbSchema} />
 
-      <Navbar onOpenCV={() => {}} onOpenPalette={() => {}} />
+      <SiteNavigation />
 
       <main className="flex-1">
         {/* Breadcrumb Header */}

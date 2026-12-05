@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
+import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import Image from "next/image";
 import { communityExperiences, CommunityGraphic } from "@/data/experience";
 import { 
@@ -25,13 +26,15 @@ export function ExperienceSection() {
   const { t, isAr } = useLanguage();
   const exp = communityExperiences[0]; // GDG NCTU HR Experience
   const [activeModalGraphic, setActiveModalGraphic] = useState<CommunityGraphic | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalAccessibility(Boolean(activeModalGraphic), () => setActiveModalGraphic(null), dialogRef);
 
   return (
-    <section id="experience" className="py-20 bg-slate-50/60 dark:bg-[#0A0E17]/60 border-t border-slate-200 dark:border-slate-800 transition-colors text-start">
+    <section id="experience" className="obs-section py-20 bg-slate-50/60 dark:bg-[#0A0E17]/60 border-t border-slate-200 dark:border-slate-800 transition-colors text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-14">
+        <div className="obs-section-header max-w-3xl mb-14">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800 mb-3">
             <Users className="w-3.5 h-3.5 text-blue-500" />
             <span>{t.experience.badge}</span>
@@ -47,7 +50,7 @@ export function ExperienceSection() {
         </div>
 
         {/* Main Experience Card */}
-        <div className="bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-md p-6 sm:p-8 lg:p-10 space-y-8 transition-colors">
+        <div className="obs-card obs-experience-card bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-md p-6 sm:p-8 lg:p-10 space-y-8 transition-colors">
           
           {/* Role Header Banner */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
@@ -299,14 +302,12 @@ export function ExperienceSection() {
       {/* Community Graphic Lightbox Modal */}
       {activeModalGraphic && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200"
+          className="obs-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={() => setActiveModalGraphic(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={isAr ? activeModalGraphic.titleAr : activeModalGraphic.title}
         >
           <div 
-            className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl overflow-hidden text-start"
+            ref={dialogRef} role="dialog" aria-modal="true" aria-label={isAr ? activeModalGraphic.titleAr : activeModalGraphic.title} tabIndex={-1}
+            className="obs-dialog obs-graphic-dialog relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl overflow-hidden text-start"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">

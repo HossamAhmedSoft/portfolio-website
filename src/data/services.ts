@@ -107,10 +107,7 @@ export const servicesCatalog: ServiceCategory[] = [
       "Centralized exception handling and standardized error responses",
       "Unit and integration test suites with Maven build validation"
     ],
-    suitableProjects: [
-      { id: "employee-management-api", title: "Enterprise Employee & Department REST API" },
-      { id: "library-management-system-desktop", title: "Library Management System (Oracle JDBC)" }
-    ],
+    suitableProjects: [],
     clientRequirements: [
       "Domain entity models and business workflows",
       "User role hierarchy and permission requirements",
@@ -248,10 +245,7 @@ export const servicesCatalog: ServiceCategory[] = [
       "Data sanitation and migration utilities",
       "JDBC / JPA connection pooling optimization (HikariCP)"
     ],
-    suitableProjects: [
-      { id: "library-management-system-desktop", title: "Oracle Database Library System" },
-      { id: "employee-management-api", title: "Enterprise Employee Schema (Oracle SQL)" }
-    ],
+    suitableProjects: [],
     clientRequirements: [
       "Core entities, attributes, and relationship cardinality",
       "Anticipated volume of records per table and daily write frequency",
@@ -460,8 +454,7 @@ export const servicesCatalog: ServiceCategory[] = [
       "Strict human-in-the-loop verification guidelines"
     ],
     suitableProjects: [
-      { id: "classical-cryptography-toolkit", title: "Classical Cryptography Suite (69/69 Pytest)" },
-      { id: "employee-management-api", title: "Enterprise Architecture & Clean Code Refactoring" }
+      { id: "classical-cryptography-toolkit", title: "Classical Cryptography Suite (unittest)" }
     ],
     clientRequirements: [
       "Access to repository or architecture documentation under NDA",

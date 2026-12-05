@@ -1,0 +1,198 @@
+/* Obsidian motion: one entrance, deliberate feedback, no hidden-content contract. */
+@media screen {
+  :root {
+    --obs-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --obs-motion-quick: 180ms;
+    --obs-motion-settle: 380ms;
+  }
+
+  .obs-nav-links a,
+  .obs-footer-links a {
+    position: relative;
+  }
+
+  .obs-nav-links a::after,
+  .obs-footer-links a::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0.25rem;
+    inset-block-end: 0.25rem;
+    block-size: 1px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  [dir="rtl"] :is(.obs-nav-links, .obs-footer-links) a::after {
+    transform-origin: right;
+  }
+
+  :is(.obs-nav-links, .obs-footer-links) a:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .obs-hero-profile .animate-pulse {
+    animation: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, #10b981 12%, transparent);
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Identity and actions remain fully opaque throughout the opening sequence. */
+  .obs-hero-profile,
+  .obs-hero-name,
+  .obs-hero-statement,
+  .obs-hero-summary,
+  .obs-hero-actions,
+  .obs-hero-pillars {
+    animation: obs-copy-enter 880ms var(--obs-motion-ease) backwards;
+  }
+
+  .obs-hero-name { animation-delay: 45ms; }
+  .obs-hero-statement { animation-delay: 90ms; }
+  .obs-hero-summary { animation-delay: 135ms; }
+  .obs-hero-actions { animation-delay: 180ms; }
+  .obs-hero-pillars { animation-delay: 225ms; }
+
+  .obs-hero-actions:focus-within {
+    animation: none;
+  }
+
+  .obs-sculpture-layer {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: obs-layer-assemble 1300ms var(--obs-motion-ease) backwards;
+  }
+
+  .obs-sculpture-base { --obs-layer-offset: 28px; animation-delay: 60ms; }
+  .obs-sculpture-core { --obs-layer-offset: 16px; animation-delay: 180ms; }
+  .obs-sculpture-middle { --obs-layer-offset: -24px; animation-delay: 280ms; }
+  .obs-sculpture-top { --obs-layer-offset: -48px; animation-delay: 380ms; }
+  .obs-sculpture-guides { --obs-layer-offset: 0px; animation-delay: 560ms; }
+
+  :is(.obs-nav-links, .obs-footer-links) a::after {
+    transition: transform var(--obs-motion-settle) var(--obs-motion-ease);
+  }
+
+  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button),
+  .obs-nav-brand > svg {
+    transition: transform var(--obs-motion-settle) var(--obs-motion-ease),
+      background-color var(--obs-motion-quick) ease,
+      border-color var(--obs-motion-quick) ease,
+      color var(--obs-motion-quick) ease;
+  }
+
+  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):active {
+    transform: translateY(1px) scale(0.98);
+    transition-duration: 100ms;
+  }
+
+  .obs-project-card,
+  .obs-card.obs-card {
+    transition: transform 480ms var(--obs-motion-ease),
+      border-color 260ms ease, box-shadow 480ms var(--obs-motion-ease);
+  }
+
+  .obs-service-card.obs-service-card {
+    transition: border-color 260ms ease;
+  }
+
+  .obs-project-card:focus-within,
+  .obs-card.obs-card:focus-within {
+    border-color: var(--accent);
+  }
+
+  .obs-project-image img {
+    transition: transform 850ms var(--obs-motion-ease);
+  }
+
+  .obs-disclosure > summary {
+    transition: color var(--obs-motion-quick) ease;
+  }
+
+  .obs-disclosure[open] > .obs-disclosure-content {
+    animation: obs-detail-enter 320ms var(--obs-motion-ease);
+  }
+
+  .obs-disclosure:focus-within > .obs-disclosure-content {
+    animation: none;
+  }
+
+  .obs-modal-overlay {
+    animation: obs-overlay-enter 180ms ease-out;
+  }
+
+  .obs-dialog {
+    animation: obs-dialog-enter 360ms var(--obs-motion-ease);
+  }
+
+  .obs-dialog:has(:focus-visible) {
+    animation: none;
+  }
+
+  /* The mobile drawer uses its existing focus and dismissal behavior. */
+  .obs-nav-drawer {
+    animation: obs-detail-enter 260ms var(--obs-motion-ease);
+  }
+}
+
+@media screen and (hover: hover) and (pointer: fine) {
+  :is(.obs-nav-links, .obs-footer-links) a:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .obs-nav-brand:hover > svg { transform: rotate(-6deg); }
+
+  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):hover:not(:active) {
+    transform: translateY(-2px);
+  }
+
+  .obs-project-card:hover,
+  .obs-card.obs-card:hover {
+    transform: translateY(-5px);
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--border-color));
+    box-shadow: 0 20px 42px -24px var(--accent-glow),
+      0 6px 18px -12px color-mix(in srgb, var(--text-primary) 14%, transparent);
+  }
+
+  .obs-project-card:hover .obs-project-image img {
+    transform: scale(1.045);
+  }
+
+  .obs-service-card.obs-service-card:hover {
+    border-color: var(--accent);
+  }
+
+  /* A project stays anchored while its expandable technical details are read. */
+  .obs-project-card:has(.obs-disclosure[open]),
+  .obs-card.obs-card:has(.obs-disclosure[open]) {
+    transform: none;
+  }
+}
+
+@keyframes obs-copy-enter {
+  from { transform: translateY(18px); }
+  to { transform: none; }
+}
+
+@keyframes obs-layer-assemble {
+  from { opacity: 0; transform: translateY(var(--obs-layer-offset, 0px)); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes obs-detail-enter {
+  from { opacity: 0.6; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes obs-overlay-enter {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes obs-dialog-enter {
+  from { translate: 0 12px; }
+  to { translate: 0 0; }
+}

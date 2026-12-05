@@ -17,9 +17,11 @@ import {
   Activity
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
+import { projectExplanations } from "@/data/plain-language";
 
 export function FireBotCaseStudy() {
   const { t, isAr } = useLanguage();
+  const explanation = projectExplanations["troy-firebot"][isAr ? "ar" : "en"];
   const [selectedImage, setSelectedImage] = useState<string>("/projects/firebot/04-control-room.png");
 
   const telemetryMetrics = [
@@ -69,11 +71,11 @@ export function FireBotCaseStudy() {
   ];
 
   return (
-    <section id="firebot-case-study" className="py-20 bg-slate-50/60 dark:bg-[#0B0F19]/60 border-y border-slate-200 dark:border-slate-800/80 text-start">
+    <section id="firebot-case-study" className="obs-firebot py-20 bg-slate-50/60 dark:bg-[#0B0F19]/60 border-y border-slate-200 dark:border-slate-800/80 text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+        <div className="obs-section-heading flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
           <div>
             <div className="flex items-center gap-3 mb-3">
               <Image 
@@ -82,7 +84,7 @@ export function FireBotCaseStudy() {
                 width={48}
                 height={48}
                 loading="lazy"
-                className="w-12 h-12 rounded-full border-2 border-sky-400/50 shadow-md shadow-sky-500/20 bg-slate-900 shrink-0 object-cover" 
+                className="w-12 h-12 rounded border border-slate-200 dark:border-slate-700 bg-slate-900 shrink-0 object-cover"
               />
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
@@ -95,7 +97,7 @@ export function FireBotCaseStudy() {
               {t.firebot.title}
             </h2>
             <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-3xl mt-2">
-              {t.firebot.subtitle}
+              {explanation.description}
             </p>
           </div>
 
@@ -105,17 +107,25 @@ export function FireBotCaseStudy() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-800 dark:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-500 shadow-sm transition-all shrink-0"
           >
-            <span>{isAr ? "عرض مستودع السيرفر والفيرموير" : "View Server & Firmware Repo"}</span>
+            <span>{isAr ? "شوف كود المشروع" : "View Project Code"}</span>
             <ExternalLink className="w-4 h-4 text-sky-500" />
           </a>
         </div>
 
+        <div className="space-y-3 mb-8 max-w-3xl text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
+          <p><strong>{isAr ? "دوري: " : "My role: "}</strong>{explanation.contribution}</p>
+          <p>{isAr ? "ده نموذج للتجربة والتعلّم، مش نظام إطفاء صناعي جاهز للاستخدام." : "This is a prototype for experimentation and learning, not a deployed industrial firefighting system."}</p>
+        </div>
+        <details className="obs-disclosure">
+          <summary>{isAr ? "الصور والمكونات والكود وطريقة التنفيذ" : "Photos, components, code & implementation"}</summary>
+          <div className="obs-disclosure-content">
+            <p className="text-sm leading-relaxed mb-6">{t.firebot.subtitle}</p>
         {/* Telemetry Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+        <div className="obs-firebot-metrics grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
           {telemetryMetrics.map((item, idx) => (
             <div 
               key={idx}
-              className="p-4 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm"
+              className="obs-firebot-metric py-4 border-t border-slate-200 dark:border-slate-800"
             >
               <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{item.label}</div>
               <div className="text-base font-bold text-slate-900 dark:text-white mt-1">{item.value}</div>
@@ -125,20 +135,22 @@ export function FireBotCaseStudy() {
         </div>
 
         {/* Deep Dive Grid: Gallery + Architecture Details */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="obs-firebot-grid grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Visual Showcase (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg">
-              <Image
-                src={selectedImage}
-                alt="Troy FireBot System Visualization"
-                fill
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                loading="lazy"
-                className="object-contain bg-slate-950"
-              />
-              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/90 via-slate-950/60 to-transparent p-4 text-white z-10">
+            <div className="obs-firebot-visual relative overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="obs-firebot-image relative">
+                <Image
+                  src={selectedImage}
+                  alt="Troy FireBot System Visualization"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  loading="lazy"
+                  className="object-contain bg-slate-950"
+                />
+              </div>
+              <div className="obs-firebot-caption relative bg-slate-950 p-4 text-white z-10">
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/80 text-white mx-2">
                   {isAr ? "معاينة حية" : "Live Capture"}
                 </span>
@@ -156,6 +168,7 @@ export function FireBotCaseStudy() {
                   type="button"
                   onClick={() => setSelectedImage(img.src)}
                   aria-label={`Select ${img.title} view`}
+                  aria-pressed={selectedImage === img.src}
                   className={`relative aspect-video rounded-lg overflow-hidden border-2 transition-all ${
                     selectedImage === img.src
                       ? "border-sky-500 scale-95 shadow-md shadow-sky-500/20"
@@ -175,7 +188,7 @@ export function FireBotCaseStudy() {
             </div>
 
             {/* Architecture Code Snippet (Firmware State Loop) */}
-            <div className="p-4 rounded-xl bg-slate-900 dark:bg-black border border-slate-800 text-slate-300 font-mono text-xs overflow-x-auto text-left" dir="ltr">
+            <div className="obs-firebot-code p-4 rounded bg-slate-900 dark:bg-black border border-slate-800 text-slate-300 font-mono text-xs overflow-x-auto text-left" dir="ltr">
               <div className="flex items-center justify-between text-slate-400 pb-2 mb-2 border-b border-slate-800">
                 <span className="flex items-center gap-1.5 text-sky-400">
                   <Code className="w-3.5 h-3.5" />
@@ -206,7 +219,7 @@ export function FireBotCaseStudy() {
           <div className="lg:col-span-5 space-y-6">
             
             {/* System Breakdown Card */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="obs-firebot-breakdown p-6 rounded bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Layers className="w-5 h-5 text-sky-500" />
                 <span>{isAr ? "كيف يعمل النظام تقنياً" : "How the System Operates"}</span>
@@ -311,6 +324,8 @@ export function FireBotCaseStudy() {
           </div>
 
         </div>
+          </div>
+        </details>
 
       </div>
     </section>

@@ -2,13 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { BrandMark } from "./BrandMark";
 import { 
   Mail, 
   ArrowUp, 
-  Terminal, 
+  ArrowRight,
   ShieldCheck, 
-  CheckCircle2,
   Phone
 } from "lucide-react";
 import { GithubIcon } from "./icons/GithubIcon";
@@ -19,30 +18,31 @@ export function Footer() {
   const { t, isAr } = useLanguage();
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
   };
 
   return (
-    <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#06080E] text-slate-600 dark:text-slate-400 text-xs py-12 transition-colors text-start">
+    <footer className="obs-footer border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#06080E] text-slate-600 dark:text-slate-400 text-xs py-12 transition-colors text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-slate-200 dark:border-slate-800/80 items-start">
+        <div className="obs-footer-invitation">
+          <div>
+            <p>{isAr ? "نبدأ بخطوة" : "LET’S START A CONVERSATION"}</p>
+            <h2>{isAr ? "عندك مشروع في بالك؟" : "What do you want to build?"}</h2>
+          </div>
+          <Link href="/contact" className="obs-primary-link inline-flex items-center justify-center gap-3 px-6 py-4 text-sm font-semibold">
+            <span>{t.nav.contact}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="obs-footer-main grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-slate-200 dark:border-slate-800/80 items-start">
           
           {/* Brand & Positioning (5 cols) */}
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl overflow-hidden border border-sky-400/40 bg-slate-900 shadow-sm shrink-0">
-                <Image 
-                  src="/assets/branding/portfolio-icon.jpg" 
-                  alt="Hossam Ahmed Logo" 
-                  width={40}
-                  height={40}
-                  loading="lazy"
-                  className="w-full h-full object-cover" 
-                />
-              </div>
+              <BrandMark className="w-11 h-11 text-sky-500" />
               <div>
-                <span className="font-bold text-slate-900 dark:text-white text-base tracking-tight block">
+                <span className="obs-footer-name font-bold text-slate-900 dark:text-white text-base tracking-tight block">
                   {isAr ? "حسام أحمد" : "Hossam Ahmed"}
                 </span>
                 <span className="text-[11px] font-mono text-sky-600 dark:text-sky-400">
@@ -64,7 +64,7 @@ export function Footer() {
             <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
               {t.footer.navTitle}
             </h4>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="obs-footer-links grid grid-cols-2 gap-2 text-xs">
               <Link href="/" className="hover:text-sky-500 transition-colors">{t.nav.overview}</Link>
               <Link href="/services" className="hover:text-sky-500 transition-colors">{t.nav.services || "Services"}</Link>
               <Link href="/services/request" className="hover:text-sky-500 transition-colors text-sky-600 dark:text-sky-400 font-semibold">{t.nav.requestService || "Request Service"}</Link>
@@ -81,7 +81,7 @@ export function Footer() {
             <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
               {t.footer.socialTitle}
             </h4>
-            <div className="flex items-center md:justify-end gap-2">
+            <div className="obs-footer-social flex flex-wrap items-center md:justify-end gap-2">
               <a
                 href="https://wa.me/201286677999"
                 target="_blank"

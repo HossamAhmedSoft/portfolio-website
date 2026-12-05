@@ -1,16 +1,15 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useId, useRef } from "react";
+import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import Image from "next/image";
 import { Certificate } from "@/data/certificates";
 import { 
   X, 
   ExternalLink, 
-  Award, 
   Calendar, 
   ShieldCheck, 
-  Download,
-  Building2
+  Download
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 
@@ -22,29 +21,20 @@ interface CertificateModalProps {
 export function CertificateModal({ cert, onClose }: CertificateModalProps) {
   const { isAr } = useLanguage();
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (cert) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [cert, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalAccessibility(Boolean(cert), onClose, dialogRef);
 
   if (!cert) return null;
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="obs-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-start"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className="obs-dialog relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-start"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -58,7 +48,7 @@ export function CertificateModal({ cert, onClose }: CertificateModalProps) {
                 {isAr ? cert.credentialTypeAr : cert.credentialType}
               </span>
             </div>
-            <h3 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white">
+            <h3 id={titleId} className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white">
               {isAr ? cert.titleAr : cert.title}
             </h3>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">

@@ -27,11 +27,11 @@ export function EducationSection() {
   };
 
   return (
-    <section id="education" className="py-20 bg-slate-50/50 dark:bg-[#0B0F19]/50 border-t border-slate-200 dark:border-slate-800 text-start">
+    <section id="education" className="obs-section py-20 bg-slate-50/50 dark:bg-[#0B0F19]/50 border-t border-slate-200 dark:border-slate-800 text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-12">
+        <div className="obs-section-header max-w-3xl mb-12">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800 mb-3">
             <GraduationCap className="w-3.5 h-3.5 text-purple-500" />
             <span>{t.education.badge}</span>
@@ -51,7 +51,7 @@ export function EducationSection() {
           {educationHistory.map((item, idx) => (
             <div
               key={idx}
-              className="flex flex-col justify-between p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 hover:border-purple-500/50 transition-colors"
+              className="obs-card obs-education-card flex flex-col justify-between p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 hover:border-purple-500/50 transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">

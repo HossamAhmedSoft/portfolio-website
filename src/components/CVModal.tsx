@@ -1,16 +1,12 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useRef } from "react";
+import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import { 
   X, 
   Printer, 
-  Download, 
   Mail, 
   MapPin, 
-  Calendar, 
-  CheckCircle2, 
-  Award,
-  GraduationCap,
   Phone
 } from "lucide-react";
 import { GithubIcon } from "./icons/GithubIcon";
@@ -26,19 +22,8 @@ interface CVModalProps {
 export function CVModal({ isOpen, onClose }: CVModalProps) {
   const { isAr } = useLanguage();
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalAccessibility(isOpen, onClose, dialogRef);
 
   if (!isOpen) return null;
 
@@ -48,11 +33,12 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-10 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+      className="obs-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-10 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-start"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label={isAr ? "السيرة الذاتية" : "Resume"} tabIndex={-1}
+        className="obs-dialog obs-cv-dialog relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-start"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Bar */}
@@ -221,7 +207,9 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
               </div>
               <div className="sm:col-span-2">
                 <strong className="text-slate-900 dark:text-white">{isAr ? "الهندسة المدعومة بالذكاء الاصطناعي: " : "AI-Assisted Engineering: "}</strong>
-                Cursor, Trae, Google Antigravity, Structured Prompt Decomposition, Agent-Assisted Debugging, Human Verification
+                Cursor, Trae, Google Antigravity, OpenAI Codex (ChatGPT), Claude Code; {isAr
+                  ? "تفكيك المهام وصياغة الأوامر، تنسيق وكلاء الذكاء الاصطناعي، تحليل الأخطاء بمساعدة الوكلاء، والمراجعة البشرية"
+                  : "Structured Prompt Decomposition, AI Agent Coordination, Agent-Assisted Debugging, Human Verification"}
               </div>
             </div>
           </div>
@@ -241,18 +229,6 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
                   {isAr
                     ? "برمجة فيرموير المتحكم لتحديد زاوية اللهب وتتبع المسار، وبناء جسر بث الفيديو ESP32-CAM وغرفة تحكم لحظية عبر WebSockets. مختبر في RoboCup MICA 2023."
                     : "Engineered microcontroller firmware for flame sensor triangulation and line tracking; built ESP32-CAM video streaming bridge and central browser-based WebSocket telemetry control room. Tested at RoboCup MICA 2023."}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900 dark:text-white">
-                  <span>{isAr ? "نظام إدارة الموظفين المؤسسي REST API" : "Enterprise Employee Management REST API"}</span>
-                  <span className="font-mono text-slate-400 font-normal" dir="ltr">Java 21 LTS, Spring Boot 3, Spring Security 6, Oracle SQL</span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-300">
-                  {isAr
-                    ? "نظام خلفي إنتاجي بمصادقة JWT عديمة الحالة، وحماية الصلاحيات حسب الدور (RBAC)، ومجمع اتصالات HikariCP، وإدارة معاملات الإجازات مع بناء Maven نظيف."
-                    : "Production-grade backend with stateless JWT authentication, role-based endpoint protection (RBAC), HikariCP connection pooling, and transactional leave tracking. Verified with Maven clean build."}
                 </p>
               </div>
 

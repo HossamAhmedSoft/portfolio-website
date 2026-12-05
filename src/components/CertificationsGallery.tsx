@@ -32,11 +32,11 @@ export function CertificationsGallery() {
     : certificates.filter(c => c.issuer === selectedIssuer);
 
   return (
-    <section id="certifications" className="py-20 bg-slate-50/50 dark:bg-[#0B0F19]/50 border-t border-slate-200 dark:border-slate-800 text-start">
+    <section id="certifications" className="obs-section py-20 bg-slate-50/50 dark:bg-[#0B0F19]/50 border-t border-slate-200 dark:border-slate-800 text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-10">
+        <div className="obs-section-header max-w-3xl mb-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 mb-3">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
             <span>{t.certifications.badge}</span>
@@ -50,7 +50,7 @@ export function CertificationsGallery() {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2 mb-10 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="obs-certificate-filters flex flex-wrap items-center gap-2 mb-10 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-1 text-xs font-mono text-slate-600 dark:text-slate-400 mx-1">
             <Filter className="w-3.5 h-3.5" />
             <span>{isAr ? "الجهة المصدرة:" : "Issuer:"}</span>
@@ -72,7 +72,7 @@ export function CertificationsGallery() {
         </div>
 
         {/* Credentials Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="obs-certificate-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredCerts.map((cert) => (
             <div
               key={cert.id}
@@ -86,7 +86,7 @@ export function CertificationsGallery() {
                   setActiveModalCert(cert);
                 }
               }}
-              className="group cursor-pointer flex flex-col justify-between rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800 hover:border-sky-500/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden"
+              className="obs-card obs-certificate-card group cursor-pointer flex flex-col justify-between rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800 hover:border-sky-500/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden"
             >
               {/* Certificate Image Thumbnail Preview */}
               <div className="relative aspect-4/3 w-full bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800">

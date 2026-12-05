@@ -2,12 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
-import { featuredProjects } from "@/data/projects";
-import { ChevronRight, Code, Layers } from "lucide-react";
+import { featuredProjects, selectedProjectCount } from "@/data/projects";
+import { projectExplanations } from "@/data/plain-language";
+import { ChevronRight, Code } from "lucide-react";
 
 const pageUrl = "https://hossamahmedwebsite.vercel.app/projects";
 
@@ -46,11 +47,11 @@ const projectItemListSchema = {
 
 export default function ProjectsPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+    <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={projectItemListSchema} />
 
-      <Navbar onOpenCV={() => {}} onOpenPalette={() => {}} />
+      <SiteNavigation />
 
       <main className="flex-1">
         {/* Breadcrumb Header */}
@@ -65,18 +66,18 @@ export default function ProjectsPage() {
         </div>
 
         {/* Hero Section */}
-        <div className="py-12 sm:py-16 text-center max-w-4xl mx-auto px-4 space-y-4">
+        <div className="obs-page-intro py-12 sm:py-16 text-center max-w-4xl mx-auto px-4 space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
             <Code className="w-3.5 h-3.5 text-sky-500" />
-            <span>22 Public GitHub Repositories · 8 Featured Systems</span>
+            <span>{featuredProjects.length} Projects · {selectedProjectCount} Highlights</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Engineering Projects &amp; Case Studies
+            Explore My Projects
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Architectural case studies across enterprise backends, C++ terminal ERPs, IoT robotics, cryptography suites, and full-stack web platforms with verified automated test coverage.
+            See what each project does, who it is for, and what I built. Start with a short explanation, then open the technical details if you want to know more.
           </p>
         </div>
 
@@ -87,7 +88,7 @@ export default function ProjectsPage() {
         <section className="py-16 bg-slate-50 dark:bg-[#0B0F19]/60 border-t border-slate-200 dark:border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">
-              Individual Case Study Directories
+              Open a Project
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -101,10 +102,10 @@ export default function ProjectsPage() {
                     {p.category}
                   </span>
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-sky-500 transition-colors line-clamp-2">
-                    {p.title}
+                    {projectExplanations[p.id]?.en.title ?? p.title}
                   </h3>
                   <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    <span>Read Full Case Study</span>
+                    <span>Explore Project</span>
                     <ChevronRight className="w-3 h-3 text-sky-500" />
                   </span>
                 </Link>

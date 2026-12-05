@@ -2,14 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { ChevronRight, ShieldCheck, Lock } from "lucide-react";
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
-      <Navbar onOpenCV={() => {}} onOpenPalette={() => {}} />
+    <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
+      <SiteNavigation />
 
       <main className="flex-1">
         {/* Breadcrumb Header */}

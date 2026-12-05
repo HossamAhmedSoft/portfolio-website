@@ -2,6 +2,7 @@
 
 import React from "react";
 import { skillCategories } from "@/data/skills";
+import { skillExplanations } from "@/data/plain-language";
 import { 
   CheckCircle2, 
   Terminal, 
@@ -9,13 +10,13 @@ import {
   Database, 
   Cpu, 
   Wrench, 
-  ShieldCheck,
   Bot
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 
 export function SkillsMatrix() {
   const { t, isAr } = useLanguage();
+  const skillCount = skillCategories.reduce((total, category) => total + category.skills.length, 0);
 
   const getCategoryIcon = (index: number) => {
     switch (index) {
@@ -38,11 +39,11 @@ export function SkillsMatrix() {
   };
 
   return (
-    <section id="skills" className="py-20 bg-white dark:bg-[#080B11] text-start">
+    <section id="skills" className="obs-section py-20 bg-white dark:bg-[#080B11] text-start">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="max-w-3xl mb-12">
+        <div className="obs-section-header max-w-3xl mb-12">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800 mb-3">
             <CheckCircle2 className="w-3.5 h-3.5 text-sky-500" />
             <span>{t.skills.badge}</span>
@@ -55,14 +56,26 @@ export function SkillsMatrix() {
           </p>
         </div>
 
+        <dl className="obs-skills-summary flex flex-wrap gap-x-8 gap-y-3 mb-8">
+          <div className="flex items-baseline gap-2">
+            <dt className="text-xs text-slate-500 dark:text-slate-400">{isAr ? "مجالات عمل" : "Areas of work"}</dt>
+            <dd className="text-lg font-mono text-slate-900 dark:text-white">{skillCategories.length}</dd>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <dt className="text-xs text-slate-500 dark:text-slate-400">{isAr ? "تقنيات ومهارات عملية" : "Technologies & practical skills"}</dt>
+            <dd className="text-lg font-mono text-slate-900 dark:text-white">{skillCount}</dd>
+          </div>
+        </dl>
+
         {/* Categories Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-start gap-6">
           {skillCategories.map((cat, idx) => {
             const Icon = getCategoryIcon(idx);
+            const explanation = skillExplanations[cat.category]?.[isAr ? "ar" : "en"];
             return (
               <div
                 key={idx}
-                className="p-6 rounded-2xl bg-slate-50/70 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4 hover:border-sky-500/50 transition-colors"
+                className="obs-card obs-skill-card p-6 rounded-2xl bg-slate-50/70 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4 hover:border-sky-500/50 transition-colors"
               >
                 <div className="flex items-center gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
                   <div className="p-2 rounded-lg bg-sky-500/10 text-sky-500 dark:text-sky-400 shrink-0">
@@ -70,23 +83,26 @@ export function SkillsMatrix() {
                   </div>
                   <div>
                     <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                      {isAr ? cat.categoryAr : cat.category}
+                      {explanation?.title ?? (isAr ? cat.categoryAr : cat.category)}
                     </h3>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-1">
-                      {isAr ? cat.descriptionAr : cat.description}
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mt-2">
+                      {explanation?.description ?? (isAr ? cat.descriptionAr : cat.description)}
                     </p>
                   </div>
                 </div>
 
-                {/* Skill Items */}
-                <div className="space-y-3">
+                <details className="obs-disclosure">
+                  <summary>{isAr ? "الأدوات والمستوى وأمثلة الاستخدام" : "Tools, levels & examples"} ({cat.skills.length})<span className="sr-only"> — {explanation?.title ?? cat.category}</span></summary>
+                <div className="obs-disclosure-content space-y-3">
+                  <p className="text-sm font-semibold">{isAr ? cat.categoryAr : cat.category}</p>
+                  <p className="text-sm leading-relaxed">{isAr ? cat.descriptionAr : cat.description}</p>
                   {cat.skills.map((skill, sIdx) => (
                     <div 
                       key={sIdx}
-                      className="p-2.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 space-y-1"
+                      className="obs-skill-item p-2.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 space-y-1"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white" dir="ltr">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white" dir="ltr">
                           {skill.name}
                         </span>
                         <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-medium shrink-0 ${
@@ -103,6 +119,7 @@ export function SkillsMatrix() {
                     </div>
                   ))}
                 </div>
+                </details>
               </div>
             );
           })}

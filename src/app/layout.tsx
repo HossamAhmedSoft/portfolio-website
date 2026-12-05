@@ -3,7 +3,9 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { JsonLd } from "@/components/JsonLd";
+import { PortfolioMotion } from "@/components/PortfolioMotion";
 import "./globals.css";
+import "./obsidian-design.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -160,6 +162,7 @@ export default function RootLayout({
         <ThemeProvider>
           <LanguageProvider>
             {children}
+            <PortfolioMotion />
           </LanguageProvider>
         </ThemeProvider>
       </body>
