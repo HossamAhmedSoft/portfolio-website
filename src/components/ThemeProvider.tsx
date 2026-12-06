@@ -15,8 +15,10 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const THEME_KEY = "hossam_portfolio_theme";
 const THEME_EVENT = "portfolio-theme-change";
 let memoryTheme: Theme = "dark";
+let memorySelection = false;
 
 function readTheme(): Theme {
+  if (memorySelection) return memoryTheme;
   try {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === "light" || saved === "dark") return saved;
@@ -26,7 +28,11 @@ function readTheme(): Theme {
 
 function subscribeTheme(callback: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === THEME_KEY || event.key === null) callback();
+    if (event.key === THEME_KEY || event.key === null) {
+      memoryTheme = event.newValue === "light" ? "light" : "dark";
+      memorySelection = false;
+      callback();
+    }
   };
   window.addEventListener(THEME_EVENT, callback);
   window.addEventListener("storage", onStorage);
@@ -54,7 +60,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     memoryTheme = newTheme;
     try {
       localStorage.setItem(THEME_KEY, newTheme);
+      memorySelection = false;
     } catch {
+      memorySelection = true;
       // Storage not available
     }
     applyTheme(newTheme);

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/Button";
+import { validEmail } from "@/lib/requestContact";
 import { 
   Search, 
   Clock, 
@@ -53,7 +54,7 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
       referenceRef.current?.focus();
       return;
     }
-    if (!emailAddr.trim() || !emailRef.current?.checkValidity()) {
+    if (!validEmail(emailAddr.trim())) {
       setError("Enter the email address used when submitting your request.");
       setEmailInvalid(true);
       emailRef.current?.focus();
@@ -137,7 +138,7 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
       </div>
 
       {/* Search Input Box */}
-      <form onSubmit={handleSubmit} aria-busy={isLoading} className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+      <form onSubmit={handleSubmit} noValidate aria-busy={isLoading} className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
         <div>
           <label htmlFor={`${lookupId}-reference`} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
             Request Reference Code *

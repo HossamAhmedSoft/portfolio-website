@@ -14,6 +14,7 @@ import { serviceExplanations } from "@/data/plain-language";
 import { featuredProjects, referenceProjectId } from "@/data/projects";
 import { useLanguage } from "./LanguageProvider";
 import { trackEvent } from "@/lib/analytics";
+import { validEmail } from "@/lib/requestContact";
 import { useClipboard } from "@/hooks/useClipboard";
 import { Button, buttonClassName } from "./ui/Button";
 import { createRequestForm, loadRequestDraft, prepareServiceRequest, removeRequestDraft, saveRequestDraft, selectPrimaryService } from "@/lib/serviceRequestDraft";
@@ -252,8 +253,7 @@ export function ServiceRequestWorkflow() {
       if (!formData.clientName.trim() || formData.clientName.trim().length < 2) {
         newErrors.clientName = isAr ? "يرجى كتابة اسمك أو اسم المؤسسة" : "Please enter your full name.";
       }
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!formData.clientEmail.trim() || !emailRegex.test(formData.clientEmail.trim()) || /[<>"(),:;\\\[\]]/.test(formData.clientEmail)) {
+      if (!validEmail(formData.clientEmail.trim())) {
         newErrors.clientEmail = isAr ? "يرجى كتابة بريد إلكتروني صحيح" : "Please enter a valid email address.";
       }
     }

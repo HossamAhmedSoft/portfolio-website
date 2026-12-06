@@ -90,7 +90,7 @@ export default function AdminRequestsPage() {
         setIsAuthenticated(true);
         try { sessionStorage.setItem("admin_token", activeToken); } catch { /* This session can continue without restoration. */ }
       } else {
-        if (response.status === 401 || response.status === 503) signOut();
+        if (response.status === 401) signOut();
         setAuthError(data.error || "Could not load requests. Please try again.");
       }
     } catch {
@@ -117,7 +117,7 @@ export default function AdminRequestsPage() {
         setRequests(data.requests);
         setIsAuthenticated(true);
       } else {
-        clearSavedToken();
+        if (response.status === 401) clearSavedToken();
         setAuthError(data.error || "Your session could not be restored. Sign in again.");
       }
     }).catch(() => {

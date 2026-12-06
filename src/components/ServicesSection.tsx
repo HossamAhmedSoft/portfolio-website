@@ -154,10 +154,15 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
                           href={`/projects/${proj.id}`}
                           className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
                         >
-                          <span>{projectExplanations[proj.id]?.[isAr ? "ar" : "en"].title ?? proj.title}</span>
+                          <span>{service.evidenceNote ? proj.title : projectExplanations[proj.id]?.[isAr ? "ar" : "en"].title ?? proj.title}</span>
                           <ExternalLink className="w-3 h-3 shrink-0" />
                         </Link>
                       ))}
+                      {(isAr ? service.evidenceNoteAr : service.evidenceNote) && (
+                        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                          {isAr ? service.evidenceNoteAr : service.evidenceNote}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>

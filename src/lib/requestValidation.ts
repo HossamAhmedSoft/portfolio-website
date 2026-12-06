@@ -2,6 +2,7 @@ import { budgetRanges, priorityLevels, projectPlatforms, projectStages, services
 import { featuredProjects } from "../data/projects";
 import type { RequestStatus, ServiceRequestRecord } from "./requestStorage";
 import { RequestError } from "./requestSecurity";
+import { validEmail } from "./requestContact";
 
 export const REQUEST_STATUSES: readonly RequestStatus[] = [
   "New", "Under Review", "Waiting for Client", "Quoted", "Accepted", "In Progress", "Completed", "Declined",
@@ -38,11 +39,6 @@ function choice(body: Record<string, unknown>, key: string, choices: readonly st
   const value = text(body, key, 150, 1);
   if (!choices.includes(value)) invalid(key);
   return value;
-}
-
-export function validEmail(value: string): boolean {
-  return value.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) &&
-    !Array.from(value).some((character) => '<>"(),:;\\[]'.includes(character)) && !hasUnsafeControl(value);
 }
 
 export function validReference(value: string): boolean {
