@@ -22,8 +22,9 @@ export function useModalAccessibility<T extends HTMLElement>(
 
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (openDialogs.length === 0) {
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      // Lock the viewport; a scroll container on body breaks sticky navigation.
+      previousOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
     }
     openDialogs.push(dialog);
 
@@ -91,7 +92,7 @@ export function useModalAccessibility<T extends HTMLElement>(
           inertElements.delete(element);
         }
       }
-      if (openDialogs.length === 0) document.body.style.overflow = previousOverflow;
+      if (openDialogs.length === 0) document.documentElement.style.overflow = previousOverflow;
       const top = openDialogs[openDialogs.length - 1];
       if (opener?.isConnected && !opener.closest("[inert]") && (!top || top.contains(opener))) {
         opener.focus({ preventScroll: true });
