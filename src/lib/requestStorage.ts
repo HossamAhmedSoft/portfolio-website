@@ -1,6 +1,10 @@
-import fs from "fs";
-import path from "path";
-import crypto from "crypto";
+import fs from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
+import { consumeRateLimit, RequestError } from "./requestSecurity";
+
+export type NotificationStatus = "sent" | "pending_configuration" | "failed" | "pending";
 
 export type RequestStatus =
   | "New"
@@ -28,6 +32,7 @@ export interface ServiceRequestRecord {
   projectStage: string;
   preferredTechnologies?: string;
   referenceUrl?: string;
+  referenceProjectId?: string;
   contextualAnswers: Record<string, string>;
   budgetRange: string;
   startDate?: string;
@@ -45,19 +50,15 @@ export interface ServiceRequestRecord {
   referralSource?: string;
   consentGiven: boolean;
   internalNotes?: string;
-  emailNotificationStatus: "sent" | "pending_configuration" | "failed";
+  emailNotificationStatus: NotificationStatus;
+  ownerNotificationStatus?: NotificationStatus;
+  clientNotificationStatus?: NotificationStatus | "not_sent";
   ipHash?: string;
 }
 
-// In-memory fallback for serverless or environments with read-only root
-const inMemoryStore: ServiceRequestRecord[] = [];
-
-// Rate-limiting map: hashed IP -> array of timestamps
-const rateLimitMap = new Map<string, number[]>();
-
 export function generateReference(): string {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const randomHex = crypto.randomBytes(3).toString("hex").toUpperCase();
+  const randomHex = crypto.randomBytes(8).toString("hex").toUpperCase();
   return `REQ-${dateStr}-${randomHex}`;
 }
 
@@ -76,70 +77,148 @@ export function hashIp(ip: string): string {
 }
 
 export function checkRateLimit(ipHash: string, maxRequests: number = 5, windowMinutes: number = 10): boolean {
-  const now = Date.now();
-  const windowMs = windowMinutes * 60 * 1000;
-  const timestamps = rateLimitMap.get(ipHash) || [];
+  return consumeRateLimit(`legacy:${ipHash}`, maxRequests, windowMinutes);
+}
 
-  // Filter timestamps within current window
-  const recent = timestamps.filter((t) => now - t < windowMs);
-  if (recent.length >= maxRequests) {
-    return false; // Rate limit exceeded
+export class RequestStorageError extends Error {
+  constructor(message = "Durable request storage is unavailable.") {
+    super(message);
+    this.name = "RequestStorageError";
   }
-
-  recent.push(now);
-  rateLimitMap.set(ipHash, recent);
-  return true;
 }
 
 function getDataFilePath(): string {
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
+  const configured = process.env.SERVICE_REQUEST_DATA_DIR?.trim();
+  if (!configured && process.env.NODE_ENV === "production") {
+    throw new RequestError(503, "SERVICE_REQUEST_DATA_DIR must name a durable directory on a single host in production.");
+  }
+  if (!configured && process.env.NODE_ENV === "test") {
+    throw new RequestError(503, "Tests must set SERVICE_REQUEST_DATA_DIR to an isolated temporary directory.");
+  }
+  return path.join(configured ? path.resolve(configured) : path.join(process.cwd(), "data"), "service_requests.json");
+}
+
+function hasCode(error: unknown, code: string): boolean {
+  return !!error && typeof error === "object" && "code" in error && error.code === code;
+}
+
+const statuses: readonly string[] = ["New", "Under Review", "Waiting for Client", "Quoted", "Accepted", "In Progress", "Completed", "Declined"];
+const notificationStatuses: readonly string[] = ["sent", "pending_configuration", "failed", "pending"];
+
+// Validate stored structure, not the current intake catalog: older records keep their original values.
+function isStoredRecord(value: unknown): value is ServiceRequestRecord {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const strings = ["id", "reference", "createdAt", "updatedAt", "status", "primaryService", "projectTitle", "description",
+    "projectGoals", "projectStage", "budgetRange", "deadlineFlexibility", "priority", "clientName", "clientEmail",
+    "preferredCommunication", "preferredLanguage", "emailNotificationStatus"];
+  const optionalStrings = ["secondaryService", "targetAudience", "preferredTechnologies", "referenceUrl", "referenceProjectId",
+    "startDate", "targetDeadline", "organization", "contactHandle", "countryOrTimezone", "additionalNotes", "referralSource", "internalNotes", "ipHash"];
+  return strings.every((key) => typeof record[key] === "string") &&
+    optionalStrings.every((key) => record[key] === undefined || typeof record[key] === "string") &&
+    typeof record.consentGiven === "boolean" && statuses.includes(record.status as string) &&
+    notificationStatuses.includes(record.emailNotificationStatus as string) &&
+    (record.ownerNotificationStatus === undefined || notificationStatuses.includes(record.ownerNotificationStatus as string)) &&
+    (record.clientNotificationStatus === undefined || record.clientNotificationStatus === "not_sent" || notificationStatuses.includes(record.clientNotificationStatus as string)) &&
+    Array.isArray(record.platforms) && record.platforms.every((item) => typeof item === "string") &&
+    !!record.contextualAnswers && typeof record.contextualAnswers === "object" && !Array.isArray(record.contextualAnswers) &&
+    Object.values(record.contextualAnswers).every((item) => typeof item === "string");
+}
+
+async function readFromFile(filePath: string): Promise<ServiceRequestRecord[]> {
+  let handle: FileHandle;
+  try {
+    handle = await fs.open(filePath, "r");
+  } catch (error) {
+    // Only an absent file at open is a new store. Read/stat errors never become an empty store.
+    if (hasCode(error, "ENOENT")) return [];
+    throw new RequestStorageError();
+  }
+  let contents: string;
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.size > 32 * 1024 * 1024) throw new RequestStorageError();
+    contents = await handle.readFile("utf8");
+  } catch { throw new RequestStorageError(); }
+  finally { await handle.close(); }
+  try {
+    const records: unknown = JSON.parse(contents);
+    if (!Array.isArray(records) || !records.every(isStoredRecord)) throw new RequestStorageError();
+    const references = records.map((record) => record.reference.toUpperCase());
+    if (new Set(references).size !== references.length) throw new RequestStorageError();
+    return records;
+  } catch { throw new RequestStorageError("Stored requests could not be validated; no data was overwritten."); }
+}
+
+async function writeToFile(filePath: string, records: ServiceRequestRecord[]): Promise<void> {
+  const temporary = `${filePath}.${crypto.randomUUID()}.tmp`;
+  try {
+    const contents = JSON.stringify(records, null, 2);
+    if (Buffer.byteLength(contents, "utf8") > 32 * 1024 * 1024) throw new RequestStorageError();
+    const handle = await fs.open(temporary, "wx", 0o600);
     try {
-      fs.mkdirSync(dataDir, { recursive: true });
-    } catch {
-      // Might fail on read-only environments
+      await handle.writeFile(contents, "utf8");
+      await handle.sync();
+    } finally { await handle.close(); }
+    await fs.rename(temporary, filePath);
+    // Persist the replacement's directory entry where directory fsync is supported.
+    if (process.platform !== "win32") {
+      const directory = await fs.open(path.dirname(filePath), "r");
+      try { await directory.sync(); }
+      finally { await directory.close(); }
     }
+  } catch { throw new RequestStorageError("Requests could not be durably written."); }
+  finally {
+    // Remove only this operation's uniquely owned temporary file.
+    await fs.unlink(temporary).catch(() => undefined);
   }
-  return path.join(dataDir, "service_requests.json");
 }
 
-function readFromFile(): ServiceRequestRecord[] {
-  try {
-    const filePath = getDataFilePath();
-    if (fs.existsSync(filePath)) {
-      const data = fs.readFileSync(filePath, "utf-8");
-      return JSON.parse(data) as ServiceRequestRecord[];
+async function mutateStore<T>(mutate: (records: ServiceRequestRecord[]) => { result: T; changed: boolean }): Promise<T> {
+  const filePath = getDataFilePath();
+  const lockPath = `${filePath}.lock`;
+  try { await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }); }
+  catch { throw new RequestStorageError(); }
+  const deadline = Date.now() + 2000;
+  while (true) {
+    try {
+      await fs.mkdir(lockPath, { mode: 0o700 });
+      break;
+    } catch (error) {
+      if (!hasCode(error, "EEXIST")) throw new RequestStorageError();
+      if (Date.now() >= deadline) throw new RequestStorageError("Request storage is locked; acquisition timed out.");
+      await new Promise((resolve) => setTimeout(resolve, 25));
     }
-  } catch {
-    // If file read fails, use in-memory store
   }
-  return inMemoryStore;
-}
-
-function writeToFile(records: ServiceRequestRecord[]): void {
+  // No age/PID guesses: a leftover lock requires operator recovery after verifying no writer is active.
+  let outcome: { result: T } | { error: unknown };
   try {
-    const filePath = getDataFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(records, null, 2), "utf-8");
-  } catch {
-    // Fallback silently if disk is not writable in serverless
-  }
+    const records = await readFromFile(filePath);
+    const { result, changed } = mutate(records);
+    if (changed) await writeToFile(filePath, records);
+    outcome = { result };
+  } catch (error) { outcome = { error }; }
+  try { await fs.rmdir(lockPath); }
+  catch { throw new RequestStorageError("Request storage lock could not be released."); }
+  if ("error" in outcome) throw outcome.error;
+  return outcome.result;
 }
 
 export async function saveServiceRequest(record: ServiceRequestRecord): Promise<void> {
-  // Update in-memory
-  inMemoryStore.unshift(record);
-
-  // Attempt file persistence
-  const existing = readFromFile();
-  const filtered = existing.filter((r) => r.reference !== record.reference);
-  filtered.unshift(record);
-  writeToFile(filtered);
+  if (!isStoredRecord(record)) throw new RequestStorageError("Request record has an invalid storage schema.");
+  await mutateStore((records) => {
+    // A submission must not overwrite an existing receipt on a reference collision.
+    if (records.some((existing) => existing.reference.toUpperCase() === record.reference.toUpperCase())) {
+      throw new RequestStorageError("Request reference already exists.");
+    }
+    records.unshift(record);
+    return { result: undefined, changed: true };
+  });
 }
 
 export async function getAllServiceRequests(): Promise<ServiceRequestRecord[]> {
-  const fromFile = readFromFile();
-  if (fromFile.length > 0) return fromFile;
-  return inMemoryStore;
+  // Atomic replacement lets readers see either the complete old or complete new snapshot.
+  return readFromFile(getDataFilePath());
 }
 
 export async function getServiceRequestByReference(
@@ -155,25 +234,34 @@ export async function updateServiceRequestStatus(
   newStatus: RequestStatus,
   internalNotes?: string
 ): Promise<ServiceRequestRecord | null> {
-  const records = await getAllServiceRequests();
-  const idx = records.findIndex((r) => r.reference.toUpperCase() === reference.toUpperCase());
-  if (idx === -1) return null;
-
-  records[idx].status = newStatus;
-  records[idx].updatedAt = new Date().toISOString();
-  if (internalNotes !== undefined) {
-    records[idx].internalNotes = internalNotes;
+  if (!statuses.includes(newStatus) || (internalNotes !== undefined && (typeof internalNotes !== "string" || internalNotes.length > 2000))) {
+    throw new RequestStorageError("Invalid request status update.");
   }
+  return mutateStore<ServiceRequestRecord | null>((records) => {
+    const record = records.find((item) => item.reference.toUpperCase() === reference.toUpperCase());
+    if (!record) return { result: null, changed: false };
+    record.status = newStatus;
+    record.updatedAt = new Date().toISOString();
+    if (internalNotes !== undefined) record.internalNotes = internalNotes;
+    return { result: record, changed: true };
+  });
+}
 
-  writeToFile(records);
-
-  // Sync memory store
-  const memIdx = inMemoryStore.findIndex((r) => r.reference.toUpperCase() === reference.toUpperCase());
-  if (memIdx !== -1) {
-    inMemoryStore[memIdx] = records[idx];
-  } else {
-    inMemoryStore.push(records[idx]);
+export async function updateServiceRequestNotifications(
+  reference: string,
+  ownerStatus: NotificationStatus,
+  clientStatus: NotificationStatus | "not_sent",
+): Promise<ServiceRequestRecord | null> {
+  if (!notificationStatuses.includes(ownerStatus) || (clientStatus !== "not_sent" && !notificationStatuses.includes(clientStatus))) {
+    throw new RequestStorageError("Invalid notification status update.");
   }
-
-  return records[idx];
+  return mutateStore<ServiceRequestRecord | null>((records) => {
+    const record = records.find((item) => item.reference.toUpperCase() === reference.toUpperCase());
+    if (!record) return { result: null, changed: false };
+    record.emailNotificationStatus = ownerStatus;
+    record.ownerNotificationStatus = ownerStatus;
+    record.clientNotificationStatus = clientStatus;
+    record.updatedAt = new Date().toISOString();
+    return { result: record, changed: true };
+  });
 }

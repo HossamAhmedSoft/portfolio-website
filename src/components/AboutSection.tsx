@@ -9,16 +9,18 @@ import {
   Compass
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
+import { profileCopy } from "@/data/profile";
 
 export function AboutSection({ compact = false }: { compact?: boolean }) {
   const { t, isAr } = useLanguage();
+  const profile = profileCopy[isAr ? "ar" : "en"];
 
   const engineeringPrinciples = [
     {
       title: isAr ? "أولوية الاعتمادية في الأنظمة الخلفية" : "Backend Reliability First",
       desc: isAr 
-        ? "إعطاء الأولوية لتدفق البيانات الموثوق، والعزل التام لمعاملات قواعد البيانات (ACID)، والمعالجة الصارمة للاستثناءات في Java و Spring Boot."
-        : "Prioritizing deterministic data flow, strong transaction isolation (ACID), and robust error boundaries in Java and Spring Boot."
+        ? "تحديد قواعد العمل والمدخلات وحالات الفشل وحدود المعاملات قبل تنفيذ مسارات البيانات."
+        : "Define business rules, inputs, failure cases, and transaction boundaries before implementing data workflows."
     },
     {
       title: isAr ? "التكامل المشترك بين العتاد والبرمجيات" : "Hardware-Software Co-Design",
@@ -35,8 +37,8 @@ export function AboutSection({ compact = false }: { compact?: boolean }) {
     {
       title: isAr ? "الشفافية والكفاءة الحقيقية" : "Transparent Competency",
       desc: isAr 
-        ? "تمثيل صادق للمهارات — كفاءة متقدمة في Java و SQL، مع استكشاف عملي مستمر لنماذج الرؤية الحاسوبية والذكاء الاصطناعي."
-        : "Honest representation of skills — deep proficiency in Java and SQL, with developing practical exploratory work in AI and vision models."
+        ? "توضيح الفرق بين الشهادات ومصدر المشروع والاختبارات المسجلة والتحقق أثناء التشغيل، مع ذكر ما يحتاج إلى تحقق إضافي."
+        : "Distinguish credentials, project source, recorded tests, and runtime verification, and state what still needs checking."
     }
   ];
 
@@ -58,18 +60,13 @@ export function AboutSection({ compact = false }: { compact?: boolean }) {
             </h2>
 
             <div className="space-y-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-              <p>{isAr
-                ? "أنا حسام، مطور برمجيات. ببني مواقع وتطبيقات تنظم المعلومات وتساعد الناس تنجز مهامها، وبجرب ربط البرامج بالروبوتات والحساسات."
-                : "I’m Hossam, a software developer. I build websites and apps that organize information and help people get things done. I also connect software to robots and sensors."}</p>
-              <p>{isAr
-                ? "ببدأ بفهم المطلوب، وبقسمه لخطوات، وبراجع النتيجة وأختبرها. هنا هتلاقي أمثلة على شغلي ودوري في كل مشروع."
-                : "I start by understanding the task, break it into steps, then review and check the result. Here you can explore my work and my role in each project."}</p>
+              <p>{profile.summary}</p>
+              <p>{profile.approach}</p>
               {!compact && <details className="obs-disclosure">
                 <summary>{isAr ? "تفاصيل أكتر عن طريقتي في البرمجة" : "More about my approach to development"}</summary>
                 <div className="obs-disclosure-content space-y-4">
-              <p>{t.about.p1}</p>
-              <p>{t.about.p2}</p>
-              <p>{t.about.p3}</p>
+                  <p>{profile.evidence}</p>
+                  <Link href="/projects/crypto-desktop-suite" className="text-sky-700 dark:text-sky-300 underline underline-offset-4">{isAr ? "استكشف مشروع Java المكتبي" : "Explore the Java desktop project"}</Link>
                 </div>
               </details>}
               {compact && <Link href="/about" className={buttonClassName()}>{isAr ? "خبرتي ومهاراتي وشهاداتي" : "My background, skills & credentials"}</Link>}
@@ -99,19 +96,17 @@ export function AboutSection({ compact = false }: { compact?: boolean }) {
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
                 <p className="text-xs font-mono font-semibold text-sky-600 dark:text-sky-400">
-                  {isAr ? "مهندس ومطور برمجيات · جامعة NCTU" : "Software Developer · ICT NCTU"}
+                  {profile.role}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
-                  {isAr 
-                    ? "ببني تطبيقات ومواقع، وبنظم بياناتها، وبربط البرامج بالأجهزة."
-                    : "I build apps and websites, organize their data, and connect software to devices."}
+                  {isAr ? "القاهرة، مصر · تكنولوجيا المعلومات والاتصالات في NCTU" : "Cairo, Egypt · ICT at NCTU"}
                 </p>
                 <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                   <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                    Java 21 LTS
+                    Java
                   </span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                    Spring Boot 3
+                    REST APIs
                   </span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                     Oracle SQL
@@ -148,7 +143,7 @@ export function AboutSection({ compact = false }: { compact?: boolean }) {
 
               {/* Quick Summary Pill */}
               <div className="pt-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-                {isAr ? "📍 القاهرة، مصر · متاح للعمل عن بُعد وحضورياً محلياً وعالمياً" : "📍 Based in Cairo, Egypt · Open to Global Remote & On-Site Roles"}
+                {isAr ? "القاهرة، مصر · متاح لفرص تطوير البرمجيات" : "Cairo, Egypt · Open to software development roles"}
               </div>
             </div>}
           </div>

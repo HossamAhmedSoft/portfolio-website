@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { BrandMark } from "./BrandMark";
+import { profileCopy } from "@/data/profile";
 import { 
   Mail, 
   ArrowUp, 
@@ -47,16 +48,16 @@ export function Footer() {
                   {isAr ? "حسام أحمد" : "Hossam Ahmed"}
                 </span>
                 <span className="text-[11px] font-mono text-sky-600 dark:text-sky-400">
-                  {isAr ? "هندسة البرمجيات والأنظمة" : "Software Engineering"}
+                  {profileCopy[isAr ? "ar" : "en"].role}
                 </span>
               </div>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-sm">
-              {t.footer.summary}
+              {profileCopy[isAr ? "ar" : "en"].footer}
             </p>
             <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{isAr ? "جميع الـ 22 مستودعاً عاماً موثقة ومتزامنة على GitHub" : "All 22 Public GitHub Repositories Verified & Synchronized"}</span>
+              <Link href="/projects" className="hover:underline">{isAr ? "مصادر المشاريع وحدود الأدلة موضحة في دراسات الحالة" : "Project sources and evidence limits are listed in each case study"}</Link>
             </div>
           </div>
 
@@ -141,7 +142,7 @@ export function Footer() {
               : "© 2026 Hossam Ahmed. Built with Next.js 16, TypeScript, and Tailwind CSS."}
           </div>
           <div className="font-mono">
-            {isAr ? "أكواد برمجية حقيقية 100% موثقة بالكامل" : "Zero invented statistics · 100% verified engineering codebases"}
+            {isAr ? "مشاريع تعليمية ودراسات حالة مع توضيح حدودها" : "Learning projects and case studies, with stated limitations"}
           </div>
         </div>
 

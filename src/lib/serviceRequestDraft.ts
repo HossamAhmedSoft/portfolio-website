@@ -1,11 +1,13 @@
 import { budgetRanges, priorityLevels, projectPlatforms, projectStages, servicesCatalog } from "../data/services";
+import { featuredProjects, referenceProjectId } from "../data/projects";
 
 export const REQUEST_DRAFT_KEY = "portfolio.service-request.v1";
 
-export function createRequestForm(service = "website-development", language: "en" | "ar" = "en") {
+export function createRequestForm(service = "website-development", language: "en" | "ar" = "en", project?: string | null) {
   return {
     primaryService: service,
     secondaryService: "",
+    referenceProjectId: referenceProjectId(project),
     projectTitle: "",
     description: "",
     projectGoals: "",
@@ -48,7 +50,7 @@ export function encodeRequestDraft(form: RequestForm, step: number, urlService: 
   return JSON.stringify({ version: 1, data, step, urlService });
 }
 
-export function decodeRequestDraft(raw: string, urlService: string | null): { form: RequestForm; step: number } | null {
+export function decodeRequestDraft(raw: string, urlService: string | null, urlProject?: string | null): { form: RequestForm; step: number } | null {
   try {
     if (raw.length > 250_000) return null;
     const stored: unknown = JSON.parse(raw);
@@ -59,7 +61,7 @@ export function decodeRequestDraft(raw: string, urlService: string | null): { fo
     const defaults = createRequestForm();
     const strings: Record<string, string> = {};
     for (const key of Object.keys(defaults) as (keyof RequestForm)[]) {
-      if (key === "consentGiven" || key === "website_hp" || key === "platforms" || key === "contextualAnswers") continue;
+      if (key === "consentGiven" || key === "website_hp" || key === "platforms" || key === "contextualAnswers" || key === "referenceProjectId") continue;
       if (typeof data[key] !== "string" || data[key].length > 20_000) return null;
       strings[key] = data[key];
     }
@@ -91,13 +93,18 @@ export function decodeRequestDraft(raw: string, urlService: string | null): { fo
     const form = {
       ...defaults,
       ...strings,
+      // Optional in v1: older drafts restore without a project. Unknown IDs never enter form state.
+      referenceProjectId: referenceProjectId(urlProject) ?? referenceProjectId(data.referenceProjectId),
       platforms: [...new Set(data.platforms)] as string[],
       contextualAnswers,
       preferredCommunication: strings.preferredCommunication as RequestForm["preferredCommunication"],
       preferredLanguage: strings.preferredLanguage as RequestForm["preferredLanguage"],
     };
     // A matching query may be stale after a manual service change. A new query is intentional.
-    const primaryService = isService(urlService) && urlService !== stored.urlService ? urlService : form.primaryService;
+    const newProject = !!referenceProjectId(urlProject) && urlProject !== referenceProjectId(data.referenceProjectId);
+    const mappedService = newProject ? featuredProjects.find((project) => project.id === urlProject)?.requestServiceId : undefined;
+    const primaryService = isService(urlService) && (urlService !== stored.urlService || newProject)
+      ? urlService : isService(mappedService) ? mappedService : form.primaryService;
     return { form: selectPrimaryService(form, primaryService), step: Math.min(stored.step as number, 5) };
   } catch {
     return null;
@@ -106,11 +113,11 @@ export function decodeRequestDraft(raw: string, urlService: string | null): { fo
 
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export function loadRequestDraft(storage: DraftStorage, urlService: string | null) {
+export function loadRequestDraft(storage: DraftStorage, urlService: string | null, urlProject?: string | null) {
   try {
     const raw = storage.getItem(REQUEST_DRAFT_KEY);
     if (!raw) return { status: "empty" } as const;
-    const draft = decodeRequestDraft(raw, urlService);
+    const draft = decodeRequestDraft(raw, urlService, urlProject);
     if (draft) return { status: "restored", ...draft } as const;
     storage.removeItem(REQUEST_DRAFT_KEY);
     return { status: "invalid" } as const;
@@ -143,6 +150,7 @@ interface ServiceDraft {
   primaryService: string;
   secondaryService: string;
   contextualAnswers: Record<string, string>;
+  referenceProjectId?: string;
 }
 
 /** Keep the full draft, but reconcile a dependent add-on when primary changes. */
@@ -160,6 +168,7 @@ export function prepareServiceRequest<T extends ServiceDraft>(draft: T): T {
   const relevantQuestions = new Set(service?.contextualQuestions.map((question) => question.id) ?? []);
   return {
     ...selectPrimaryService(draft, draft.primaryService),
+    referenceProjectId: referenceProjectId(draft.referenceProjectId),
     contextualAnswers: Object.fromEntries(
       Object.entries(draft.contextualAnswers).filter(([key]) => relevantQuestions.has(key)),
     ),

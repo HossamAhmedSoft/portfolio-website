@@ -3,7 +3,8 @@
 import React, { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { featuredProjects, selectedProjectCount } from "@/data/projects";
+import { featuredProjects, projectRequestHref, selectedProjectCount } from "@/data/projects";
+import { ProjectEvidence } from "./ProjectEvidence";
 import { projectExplanations } from "@/data/plain-language";
 import { 
   ExternalLink, 
@@ -223,7 +224,7 @@ export function ProjectsShowcase({ isStandalonePage = false }: { isStandalonePag
                     <div className="obs-project-image relative aspect-16/9 overflow-hidden bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                       <Image 
                         src={project.thumbnailUrl} 
-                        alt={pData.title}
+                        alt={project.thumbnailAlt ?? pData.title}
                         fill
                         sizes={project.id === "hr-management-platform" ? "(max-width: 1023px) 100vw, 60vw" : "(max-width: 767px) 100vw, 50vw"}
                         loading="lazy"
@@ -271,6 +272,8 @@ export function ProjectsShowcase({ isStandalonePage = false }: { isStandalonePag
                           {explanation?.contribution ?? pData.caseStudy.individualContribution}
                         </p>
                       </div>
+
+                      <ProjectEvidence project={project} isAr={isAr} compact />
 
                       {isStandalonePage && <details className="obs-disclosure">
                         <summary>{isAr ? "التفاصيل التقنية" : "Technical details"}<span className="sr-only"> — {explanation?.title ?? pData.title}</span></summary>
@@ -324,6 +327,7 @@ export function ProjectsShowcase({ isStandalonePage = false }: { isStandalonePag
                       </Link>
 
                       <div className="flex flex-wrap items-center gap-3">
+                        <Link href={projectRequestHref(project)} className={buttonClassName({ variant: "ghost", size: "compact" })}>{isAr ? "طلب مستوحى من المشروع" : "Request related work"}</Link>
                         {project.githubUrl && (
                           project.isPrivateRepo ? (
                             <span

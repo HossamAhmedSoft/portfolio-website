@@ -17,6 +17,14 @@ export interface AnalyticsEvent {
   value?: number;
 }
 
+type AnalyticsWindow = Window & {
+  gtag?: (command: "event", action: string, parameters: {
+    event_category: AnalyticsCategory;
+    event_label?: string;
+    value?: number;
+  }) => void;
+};
+
 export function trackEvent(
   category: AnalyticsCategory,
   action: string,
@@ -30,9 +38,9 @@ export function trackEvent(
   }
 
   // Google Analytics gtag support if configured via window.gtag
-  if (typeof window !== "undefined" && (window as unknown as { gtag?: Function }).gtag) {
+  if (typeof window !== "undefined" && (window as AnalyticsWindow).gtag) {
     try {
-      (window as unknown as { gtag: Function }).gtag("event", action, {
+      (window as AnalyticsWindow).gtag?.("event", action, {
         event_category: category,
         event_label: label,
         value: value,

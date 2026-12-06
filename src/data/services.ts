@@ -6,6 +6,8 @@ export interface ServiceCategory {
   iconName: string;
   deliverables: string[];
   suitableProjects: { id: string; title: string }[];
+  evidenceNote?: string;
+  evidenceNoteAr?: string;
   clientRequirements: string[];
   contextualQuestions: {
     id: string;
@@ -24,18 +26,18 @@ export interface ServiceCategory {
   };
 }
 
-export const servicesCatalog: ServiceCategory[] = [
+const serviceDefinitions: ServiceCategory[] = [
   {
     id: "website-development",
     name: "Website Development",
     shortDescription: "High-performance, responsive business websites, portfolios, and landing pages with clean code and modern technical SEO.",
-    valueProposition: "Deliver visually striking, accessible, and fast web experiences engineered with modern web standards, structured metadata, and responsive layouts that convert visitors into clients.",
+    valueProposition: "Build a responsive website around your audience, content, and contact goals, with accessibility and performance checks agreed as part of the scope.",
     iconName: "Globe",
     deliverables: [
       "Custom responsive layout tailored for mobile, tablet, and desktop",
       "Semantic HTML5 structure and Core Web Vitals performance optimization",
       "Comprehensive Technical SEO (Open Graph, JSON-LD schema, sitemaps)",
-      "Accessible navigation (WCAG AA compliant) with dark/light mode",
+      "Keyboard-accessible navigation and contrast checks, with theme support where needed",
       "Cross-browser testing and production deployment setup"
     ],
     suitableProjects: [
@@ -81,7 +83,7 @@ export const servicesCatalog: ServiceCategory[] = [
         "تصميم متجاوب بالكامل لكافة أحجام الشاشات (الهواتف، الأجهزة اللوحية، الحواسيب)",
         "هيكلية HTML5 دلالية متوافقة مع مؤشرات أداء Core Web Vitals",
         "تهيئة SEO تقنية شاملة (خرائط sitemap، وسوم Open Graph، وبيانات JSON-LD)",
-        "واجهات مستخدم تدعم الوضع الليلي والنهاري وسهولة الوصول (WCAG AA)",
+        "تنقل بلوحة المفاتيح وفحص تباين الألوان مع دعم الثيم عند الحاجة",
         "اختبارات التوافق مع المتصفحات وإعداد النشر الإنتاجي"
       ],
       clientRequirements: [
@@ -96,18 +98,23 @@ export const servicesCatalog: ServiceCategory[] = [
   {
     id: "backend-development",
     name: "Backend Development & REST APIs",
-    shortDescription: "Robust Java & Spring Boot backend services, secure RESTful APIs, JWT authentication, and relational persistence.",
-    valueProposition: "Engineer scalable, auditable enterprise backends with Java 21 LTS and Spring Boot 3, featuring bulletproof role-based access control, transaction integrity, and clean modular architecture.",
+    shortDescription: "Java-focused backend development: request handling, business rules, relational data, and REST API contracts.",
+    valueProposition: "Plan and implement backend workflows with clear API contracts, validation, role requirements, and database boundaries. The framework, authentication model, tests, and deployment scope are agreed after reviewing your needs.",
     iconName: "Server",
     deliverables: [
       "RESTful API design following OpenAPI/Swagger specifications",
-      "Stateless JWT authentication filter chain with role-based access control (RBAC)",
+      "Authentication and role checks chosen for the application's requirements",
       "Clean layered architecture (Controller, Service, Repository, DTO)",
-      "Relational database persistence with Spring Data JPA / Hibernate",
+      "Relational data model and persistence, using Java tooling suited to the agreed scope",
       "Centralized exception handling and standardized error responses",
       "Unit and integration test suites with Maven build validation"
     ],
-    suitableProjects: [],
+    suitableProjects: [
+      { id: "hr-management-platform", title: "GDG Operations — data workflows and role-policy sources" },
+      { id: "crypto-desktop-suite", title: "Java Desktop Suite — Java implementation evidence" }
+    ],
+    evidenceNote: "The GDG project demonstrates web data workflows; the desktop suite demonstrates Java. Neither is evidence of a deployed Spring Boot backend. Java credentials are listed on the About page.",
+    evidenceNoteAr: "يوضح مشروع GDG مسارات بيانات الويب، ويوضح التطبيق المكتبي استخدام Java. لا يثبت أي منهما نشر خادم Spring Boot. شهادات Java متاحة في صفحة التعريف.",
     clientRequirements: [
       "Domain entity models and business workflows",
       "User role hierarchy and permission requirements",
@@ -142,15 +149,15 @@ export const servicesCatalog: ServiceCategory[] = [
     ],
     ar: {
       name: "تطوير الأنظمة الخلفية والواجهات البرمجية (REST APIs)",
-      shortDescription: "خدمات خلفية مؤسسية قوية بـ Java و Spring Boot 3 مع مصادقة JWT الآمنة وقواعد البيانات العلائقية.",
-      valueProposition: "بناء أنظمة خلفية متينة وقابلة للتوسع بـ Java 21 LTS و Spring Boot 3 مع تطبيق صارم لصلاحيات المستخدمين (RBAC) وسلامة المعاملات المالية والمحاسبية.",
+      shortDescription: "تطوير أنظمة خلفية بتركيز على Java: معالجة الطلبات وقواعد العمل والبيانات العلائقية وعقود REST API.",
+      valueProposition: "تخطيط وتنفيذ مسارات خلفية بعقود واضحة والتحقق من المدخلات ومتطلبات الصلاحيات وحدود قاعدة البيانات. يُتفق على إطار العمل والمصادقة والاختبارات ونطاق النشر بعد مراجعة احتياجك.",
       deliverables: [
         "تصميم واجهات RESTful قياسية متوافقة مع مواصفات OpenAPI/Swagger",
-        "سلسلة أمان ومصادقة JWT عديمة الحالة مع التحكم بالصلاحيات حسب الدور",
+        "اختيار المصادقة وفحوصات الأدوار حسب متطلبات التطبيق",
         "معمارية طبقية نظيفة (Controller, Service, Repository, DTO)",
-        "ربط قواعد البيانات العلائقية عبر Spring Data JPA و Hibernate",
+        "نمذجة البيانات العلائقية وحفظها بأدوات Java المناسبة للنطاق المتفق عليه",
         "معالجة مركزية للاستثناءات واستجابات أخطاء موحدة",
-        "حزم اختبارات شاملة مع بناء موثق عبر Apache Maven"
+        "اختبارات وحدة وتكامل وبناء المشروع وفق معايير قبول متفق عليها"
       ],
       clientRequirements: [
         "نماذج البيانات وقواعد العمل المطلوبة",
@@ -165,13 +172,13 @@ export const servicesCatalog: ServiceCategory[] = [
     id: "management-systems",
     name: "Management Systems (SIS / ERP / HR)",
     shortDescription: "Custom database-driven operational platforms, administrative dashboards, member ledgers, and automated reporting.",
-    valueProposition: "Transform fragmented administrative spreadsheets into centralized, secure management platforms featuring strict role boundaries, automated performance ledgers, and one-click PDF reports.",
+    valueProposition: "Bring records, tasks, permissions, and reporting into a system built around your operations. Agree calculation rules, access checks, and export formats before implementation.",
     iconName: "FolderKanban",
     deliverables: [
       "Multi-role administrative portal (Admin, Manager, Member, Student)",
-      "Strict data isolation preventing cross-leakage between departments",
+      "Department and role scoping with access-control checks",
       "Automated calculation engines (GPA, performance points, penalties)",
-      "Executive PDF report generator and data export workflows",
+      "Reporting views, data exports, and printable reports as agreed",
       "Smart reminder engine for deadlines and inactive accounts",
       "Search, sorting, and server-paginated data tables"
     ],
@@ -213,12 +220,12 @@ export const servicesCatalog: ServiceCategory[] = [
     ar: {
       name: "أنظمة الإدارة المؤسسية (ERP / HR / SIS)",
       shortDescription: "منصات تشغيلية مخصصة، لوحات تحكم إدارية، سجلات متابعة الأداء، وتوليد تقارير الأداء التنفيذية.",
-      valueProposition: "تحويل جداول البيانات المشتتة إلى منصة مركزية متكاملة تضمن عزل الصلاحيات، وحساب النقاط والمعدلات بدقة، وتصدير تقارير PDF تنفيذية بضغطة زر.",
+      valueProposition: "جمع السجلات والمهام والصلاحيات والتقارير في نظام يناسب التشغيل اليومي، مع الاتفاق على قواعد الحساب وفحوصات الوصول وصيغ التصدير قبل التنفيذ.",
       deliverables: [
         "بوابات إدارية متعددة الأدوار (مدير عام، مسؤول قسم، عضو، طالب)",
-        "عزل صارم للبيانات لمنع تداخل السجلات بين اللجان أو الأقسام",
+        "تقييد البيانات حسب القسم والدور مع فحوصات للتحكم بالوصول",
         "محركات حساب آلي للمعدلات التراكمية، ونقاط الأداء، وغرامات التأخير",
-        "توليد تقارير PDF تنفيذية وجداول تصدير البيانات",
+        "عروض تقارير وتصدير بيانات وطباعة وفق النطاق المتفق عليه",
         "محرك تنبيهات ذكي للمواعيد النهائية وسجلات الحضور",
         "جداول بيانات سريعة مع البحث والتصفية وتقسيم الصفحات"
       ],
@@ -235,7 +242,7 @@ export const servicesCatalog: ServiceCategory[] = [
     id: "database-design",
     name: "Database Design & Optimization",
     shortDescription: "Relational database schema modeling, SQL query tuning, Oracle Database JDBC integration, and ACID data integrity.",
-    valueProposition: "Architect normalized, high-performance relational schemas that eliminate redundancy, protect transaction boundaries, and ensure sub-millisecond query execution even under sustained scale.",
+    valueProposition: "Model relational data, review constraints and query patterns, and identify indexing or migration work. Performance improvements need measurements against your actual workload.",
     iconName: "Database",
     deliverables: [
       "Entity-Relationship Diagrams (ERD) and relational schema design (3NF)",
@@ -281,7 +288,7 @@ export const servicesCatalog: ServiceCategory[] = [
     ar: {
       name: "تصميم وتحسين قواعد البيانات (Database Design & SQL)",
       shortDescription: "تصميم مخططات قواعد البيانات العلائقية، وتحسين استعلامات SQL، والربط مع Oracle Database ومعاملات ACID.",
-      valueProposition: "بناء قواعد بيانات علائقية معيارية وخالية من التكرار مع فهرسة ذكية واستعلامات مجهزة تضمن أسرع استجابة وسلامة تامة للبيانات والمعاملات.",
+      valueProposition: "نمذجة البيانات العلائقية ومراجعة القيود والاستعلامات وتحديد احتياجات الفهرسة أو الترحيل. قياس التحسين يتطلب أحمال عمل فعلية من مشروعك.",
       deliverables: [
         "مخططات الكيانات والعلاقات (ERD) وتصميم المخطط العلائقي (3NF)",
         "سكربتات بناء الجداول (DDL) لـ Oracle SQL أو PostgreSQL مع القيود الصارمة",
@@ -302,13 +309,13 @@ export const servicesCatalog: ServiceCategory[] = [
   {
     id: "fullstack-applications",
     name: "Full-Stack Web Applications",
-    shortDescription: "End-to-end web applications uniting Next.js/React frontends with secure backends, databases, and authenticated user flows.",
-    valueProposition: "Deliver complete web products with strict TypeScript typing, responsive interactive interfaces, resilient API backends, and battle-tested database integrations ready for commercial launch.",
+    shortDescription: "Web applications connecting responsive screens, backend workflows, databases, and user accounts.",
+    valueProposition: "Connect responsive screens, application workflows, and relational data. Authentication, testing, and release requirements are defined for the agreed project scope.",
     iconName: "Layers",
     deliverables: [
       "Modern full-stack application built with Next.js App Router and TypeScript",
-      "Secure user authentication (stateless tokens, OAuth, or Supabase Auth)",
-      "Relational database schema with Row Level Security (RLS) or JPA controls",
+      "User authentication and session handling appropriate to the agreed workflow",
+      "Relational database schema and access-policy checks",
       "Interactive data dashboards with responsive charts and filters",
       "Form validation pipelines with sanitization and error boundaries",
       "Production deployment configuration (Vercel, containerization)"
@@ -351,7 +358,7 @@ export const servicesCatalog: ServiceCategory[] = [
     ar: {
       name: "تطبيقات الويب المتكاملة (Full-Stack Applications)",
       shortDescription: "تطبيقات ويب متكاملة تجمع بين واجهات Next.js/React الحديثة والأنظمة الخلفية الآمنة وقواعد البيانات.",
-      valueProposition: "تطوير تطبيقات ويب شاملة بنمط TypeScript الصارم، وواجهات تفاعلية متجاوبة، ومسارات مصادقة آمنة، وقواعد بيانات علائقية موثوقة جاهزة للإطلاق الإنتاجي.",
+      valueProposition: "ربط الشاشات المتجاوبة بمسارات التطبيق والبيانات العلائقية، مع تحديد متطلبات المصادقة والاختبارات والإطلاق حسب نطاق المشروع المتفق عليه.",
       deliverables: [
         "تطبيق ويب متكامل حديث مبني بـ Next.js App Router ولغة TypeScript",
         "مصادقة مستخدمين آمنة وإدارة الجلسات",
@@ -443,7 +450,7 @@ export const servicesCatalog: ServiceCategory[] = [
     id: "ai-assisted-consulting",
     name: "AI-Assisted Development & Technical Consulting",
     shortDescription: "Codebase analysis, prompt engineering workflows, automated test suite construction, and refactoring roadmaps.",
-    valueProposition: "Accelerate software delivery and clean code quality by embedding structured prompt engineering, agentic development workflows (Antigravity, Cursor, Trae), and human-in-the-loop review into your development lifecycle.",
+    valueProposition: "Review an existing codebase, define bounded development tasks, and introduce AI-assisted workflows with human review and project-specific checks. Any improvement in delivery or quality needs measurement in your project.",
     iconName: "Sparkles",
     deliverables: [
       "Codebase architectural audit and technical debt assessment",
@@ -490,14 +497,14 @@ export const servicesCatalog: ServiceCategory[] = [
     ar: {
       name: "التطوير المدعوم بالذكاء الاصطناعي والاستشارات التقنية",
       shortDescription: "تحليل الشيفرة البرمجية، وهندسة الأوامر المنظمة، وبناء حزم الاختبارات الآلية، وخطط إعادة الهيكلة.",
-      valueProposition: "مضاعفة سرعة وجودة التسليم البرمجي عبر أدوات التطوير المدعومة بالذكاء الاصطناعي وهندسة الأوامر الهيكلية وحزم الاختبارات الآلية مع المراجعة البشرية الصارمة.",
+      valueProposition: "مراجعة المشروع وتحديد مهام تطوير واضحة وإدخال أدوات الذكاء الاصطناعي مع مراجعة بشرية وفحوصات مناسبة. إثبات تحسن السرعة أو الجودة يحتاج قياسًا داخل مشروعك.",
       deliverables: [
         "تدقيق معماري للشيفرة البرمجية وتقييم الديون التقنية",
         "قوالب أوامر منظمة وتحديد دقيق لحدود المهام البرمجية",
-        "بناء حزم اختبارات آلية شاملة (وحدة، تكامل، وانعكاس)",
+        "بناء اختبارات وحدة وتكامل وانحدار حسب نطاق العمل",
         "خطط إعادة هيكلة معيارية (Refactoring Roadmaps)",
         "إعداد بيئات التطوير المسرّع وإجراءات التحكم بالإصدارات Git",
-        "معايير صارمة للمراجعة البشرية وضمان الجودة"
+        "قواعد للمراجعة البشرية والتحقق من النتائج"
       ],
       clientRequirements: [
         "الوصول للشيفرة أو وثائق النظام المعماري تحت اتفاقية السرية",
@@ -508,6 +515,16 @@ export const servicesCatalog: ServiceCategory[] = [
     }
   }
 ];
+
+// The intake validator consumes this runtime catalog, including this exact answer value.
+// Keep existing option values so saved drafts remain compatible.
+export const servicesCatalog: ServiceCategory[] = serviceDefinitions.map((service) => ({
+  ...service,
+  contextualQuestions: service.contextualQuestions.map((question) => question.type === "select" ? {
+    ...question,
+    options: [...(question.options ?? []), "I need a recommendation"],
+  } : question),
+}));
 
 export const budgetRanges = [
   { id: "undecided", label: "Budget Not Decided Yet / Discussion Required", labelAr: "الميزانية قيد الدراسة / تتطلب نقاشاً تقنياً" },
@@ -536,5 +553,5 @@ export const projectPlatforms = [
 export const priorityLevels = [
   { id: "normal", label: "Normal (Standard Timeline)", labelAr: "عادي (جدول زمني معتاد)" },
   { id: "high", label: "High (Priority Review)", labelAr: "مرتفع (أولوية مراجعة)" },
-  { id: "urgent", label: "Urgent (Fast-Track Assessment)", labelAr: "عاجل (تقييم فوري سريع)" }
+  { id: "urgent", label: "Urgent (Subject to Availability)", labelAr: "عاجل (حسب التوافر)" }
 ];

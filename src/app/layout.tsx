@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { JsonLd } from "@/components/JsonLd";
 import { PortfolioMotion } from "@/components/PortfolioMotion";
+import { profileCopy } from "@/data/profile";
 import "./globals.css";
 import "./obsidian-design.css";
 
@@ -24,7 +25,7 @@ const siteUrl = "https://hossamahmedwebsite.vercel.app";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Hossam Ahmed | Software Developer & Full-Stack Engineer",
+    default: `Hossam Ahmed | ${profileCopy.en.role}`,
     template: "%s | Hossam Ahmed",
   },
   description:
@@ -61,7 +62,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    title: "Hossam Ahmed | Software Developer & Full-Stack Engineer",
+    title: `Hossam Ahmed | ${profileCopy.en.role}`,
     description:
       "Explore Hossam Ahmed's software engineering projects, Java backend development, full-stack applications, database-driven systems, embedded solutions, and software development services.",
     siteName: "Hossam Ahmed Portfolio",
@@ -76,7 +77,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hossam Ahmed | Software Developer & Full-Stack Engineer",
+    title: `Hossam Ahmed | ${profileCopy.en.role}`,
     description:
       "Explore Hossam Ahmed's software engineering projects, Java backend development, full-stack applications, and software development services.",
     images: ["/og-image.jpg"],
@@ -113,7 +114,7 @@ const personSchema = {
   alternateName: "حسام أحمد",
   url: siteUrl,
   image: `${siteUrl}/assets/profile/hossam-ahmed.jpg`,
-  jobTitle: "Software Developer & Full-Stack Engineer",
+  jobTitle: profileCopy.en.role,
   sameAs: ["https://github.com/HossamAhmedSoft"],
   knowsAbout: [
     "Java",

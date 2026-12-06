@@ -14,6 +14,8 @@ import { WhatsAppIcon } from "./icons/WhatsAppIcon";
 
 import { useLanguage } from "./LanguageProvider";
 import { Button } from "./ui/Button";
+import { profileCopy } from "@/data/profile";
+import { featuredProjects } from "@/data/projects";
 
 interface CVModalProps {
   isOpen: boolean;
@@ -22,6 +24,7 @@ interface CVModalProps {
 
 export function CVModal({ isOpen, onClose }: CVModalProps) {
   const { isAr } = useLanguage();
+  const profile = profileCopy[isAr ? "ar" : "en"];
 
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalAccessibility(isOpen, onClose, dialogRef);
@@ -46,10 +49,10 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-[#131C31]">
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
-              {isAr ? "سيرة ذاتية معتمدة" : "VERIFIED RESUME"}
+              {isAr ? "السيرة الذاتية" : "RESUME"}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400 font-mono hidden sm:inline" dir="ltr">
-              Hossam_Ahmed_Software_Engineer_CV.pdf
+              Hossam Ahmed · CV
             </span>
           </div>
 
@@ -64,7 +67,7 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
 
             <Button
               onClick={onClose}
-              aria-label="Close CV modal"
+              aria-label={isAr ? "إغلاق السيرة الذاتية" : "Close CV modal"}
               variant="ghost"
               size="icon"
             >
@@ -82,9 +85,7 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
               {isAr ? "حسام أحمد عبدالفتاح" : "Hossam Ahmed"}
             </h1>
             <p className="text-sm font-semibold text-sky-600 dark:text-sky-400 font-mono">
-              {isAr 
-                ? "مطور برمجيات | هندسة الأنظمة الخلفية بـ Java وتطبيقات الويب المتكاملة | التطوير المدعوم بالذكاء الاصطناعي | الأنظمة المدمجة"
-                : "Software Developer | Java Backend & Full-Stack Engineering | AI-Assisted Development | Embedded Systems"}
+              {profile.role}
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-mono pt-1">
               <span className="flex items-center gap-1">
@@ -111,10 +112,9 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
               {isAr ? "الملخص المهني" : "Professional Summary"}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {isAr
-                ? "مطور برمجيات يمتلك تأسيساً قوياً في هندسة الأنظمة الخلفية بلغة Java، وقواعد البيانات العلائقية Oracle SQL، وتطوير تطبيقات الويب المتكاملة (Full-Stack). ذو خبرة عملية في بناء واجهات برمجية REST APIs باستخدام Spring Boot 3 وتأمينها بـ JWT و Spring Security 6، وبناء أنظمة ERP عالية الأداء بلغة C++17، وبرمجة فيرموير الروبوتات وإنترنت الأشياء المتصلة لحظياً عبر WebSockets. ملتزم بمعايير الكود النظيف والاختبارات الآلية الموثقة."
-                : "Software developer with deep foundations in Java backend engineering, Oracle SQL relational database systems, and full-stack web applications. Experienced in architecting transactional Spring Boot REST APIs with role-based JWT security, building high-throughput C++ terminal ERP systems, and engineering integrated IoT robotics firmware with real-time WebSocket telemetry. Strong commitment to automated testing, clean architectural patterns, and verifiable code quality."}
+              {profile.summary}
             </p>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{profile.evidence}</p>
           </div>
 
           {/* Education */}
@@ -193,15 +193,15 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div>
                 <strong className="text-slate-900 dark:text-white">{isAr ? "لغات البرمجة: " : "Languages: "}</strong>
-                Java (17/21 LTS/25), SQL, TypeScript, JavaScript (ES6+), C++ (C++17), Python 3, Embedded C
+                Java, SQL, TypeScript, JavaScript, C++, Python, Embedded C
               </div>
               <div>
                 <strong className="text-slate-900 dark:text-white">{isAr ? "الأنظمة الخلفية والـ APIs: " : "Backend & APIs: "}</strong>
-                Spring Boot 3, Spring Security 6, JWT, RESTful API Design, Node.js, Express, WebSockets, JPA/Hibernate
+                REST API design, validation, layered application logic, Node.js / WebSockets; {isAr ? "معرفة عملية بـSpring Boot وJPA دون دليل نشر إنتاجي في المجموعة المختارة" : "working knowledge of Spring Boot and JPA; no production deployment established by the selected work"}
               </div>
               <div>
                 <strong className="text-slate-900 dark:text-white">{isAr ? "قواعد البيانات: " : "Databases: "}</strong>
-                Oracle Database (11g/19c/21c), PostgreSQL, Supabase (RLS), MySQL, HikariCP, Normalization (1NF–3NF)
+                Oracle SQL, PostgreSQL / Supabase schema sources, relational modeling, CSV / JSON reporting
               </div>
               <div>
                 <strong className="text-slate-900 dark:text-white">{isAr ? "الواجهات وإنترنت الأشياء: " : "Frontend & IoT: "}</strong>
@@ -222,48 +222,22 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
               {isAr ? "أبرز المشاريع البرمجية الموثقة" : "Selected Engineering Projects"}
             </h2>
             <div className="space-y-3 text-xs">
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900 dark:text-white">
-                  <span>{isAr ? "روبوت الإطفاء الذكي Troy FireBot" : "Troy FireBot — Autonomous IoT Firefighting Robot"}</span>
-                  <span className="font-mono text-slate-400 font-normal" dir="ltr">Arduino, ESP32-CAM, Node.js, WebSockets</span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-300">
-                  {isAr
-                    ? "برمجة فيرموير المتحكم لتحديد زاوية اللهب وتتبع المسار، وبناء جسر بث الفيديو ESP32-CAM وغرفة تحكم لحظية عبر WebSockets. مختبر في RoboCup MICA 2023."
-                    : "Engineered microcontroller firmware for flame sensor triangulation and line tracking; built ESP32-CAM video streaming bridge and central browser-based WebSocket telemetry control room. Tested at RoboCup MICA 2023."}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900 dark:text-white">
-                  <span>{isAr ? "منصة إدارة عمليات وأعضاء GDG NCTU" : "GDG NCTU Operations & Member Platform"}</span>
-                  <span className="font-mono text-slate-400 font-normal" dir="ltr">Next.js 14, TypeScript (Strict), Supabase, PostgreSQL</span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-300">
-                  {isAr
-                    ? "منصة ويب مركزية تدير 17 وحدة تشغيلية لمجتمع مطوري جوجل بالجامعة، تضم سجل نقاط فردي معزول وتذكيرات ذكية وتقارير PDF تنفيذية بصفر أخطاء TypeScript."
-                    : "Central operational web platform governing 17 organizational modules for Google Developer Groups NCTU. Implemented isolated member point ledgers, smart reminders, and executive PDF reporting with zero TypeScript errors."}
-                </p>
-              </div>
-
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900 dark:text-white">
-                  <span>{isAr ? "نظام معلومات الطلاب الجامعي (SIS)" : "University Student Information System (SIS)"}</span>
-                  <span className="font-mono text-slate-400 font-normal" dir="ltr">Modern C++ (C++17), Object-Oriented Architecture</span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-300">
-                  {isAr
-                    ? "نظام ERP عبر الطرفية يضم 3 بوابات (طالب، أستاذ، مسؤول)، مع فحص المتطلبات السابقة للمقررات وحساب المعدل التراكمي الموزون بالساعات المعتمدة وحفظ البيانات."
-                    : "Terminal ERP system with three dedicated portals (Student, Professor, Admin), prerequisite validation, credit-weighted cumulative GPA calculation, and robust file serialization."}
-                </p>
-              </div>
+              {featuredProjects.filter((project) => project.highlight || project.id === "crypto-desktop-suite").map((project) => {
+                const copy = isAr ? project.ar : project;
+                return <div key={project.id} className="space-y-1">
+                  <h3 className="font-bold text-slate-900 dark:text-white">{copy.title}</h3>
+                  <p className="text-slate-600 dark:text-slate-300">{copy.caseStudy.individualContribution}</p>
+                  <p className="text-slate-500 dark:text-slate-400">{copy.caseStudy.statusAndLimitations}</p>
+                  <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="text-sky-700 dark:text-sky-300 underline underline-offset-4 break-all" dir="ltr">{project.githubUrl}</a>
+                </div>;
+              })}
             </div>
           </div>
 
           {/* Certifications & Awards */}
           <div className="space-y-2">
             <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {isAr ? "الشهادات والاعتمادات الموثقة" : "Verified Certifications & Credentials"}
+              {isAr ? "الشهادات والاعتمادات" : "Certifications & Credentials"}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div>

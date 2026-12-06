@@ -1,53 +1,34 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { getServiceRequestByReference } from "@/lib/requestStorage";
+import { validateLookup } from "@/lib/requestValidation";
+import {
+  beginRequest, constantTimeEqual, privateJson, readBoundedJson, requestErrorResponse,
+} from "@/lib/requestSecurity";
 
-export async function GET(req: NextRequest) {
+export function GET(_req: NextRequest) {
+  void _req;
+  return privateJson({ success: false, error: "Use POST with a JSON reference and email." }, 405, { Allow: "POST" });
+}
+
+export async function POST(req: NextRequest) {
+  let release: (() => void) | undefined;
   try {
-    const { searchParams } = new URL(req.url);
-    const ref = (searchParams.get("ref") || "").trim();
-    const email = (searchParams.get("email") || "").trim().toLowerCase();
-
-    if (!ref) {
-      return NextResponse.json(
-        { success: false, error: "Please provide a valid request reference code." },
-        { status: 400 }
-      );
-    }
-
+    release = beginRequest(req, "status");
+    const { ref, email } = validateLookup(await readBoundedJson(req, 2048));
     const record = await getServiceRequestByReference(ref);
-    if (!record) {
-      return NextResponse.json(
-        { success: false, error: "No request found with this reference code." },
-        { status: 404 }
-      );
+    const emailMatches = constantTimeEqual(record?.clientEmail.trim().toLowerCase() || "", email);
+    if (!record || !emailMatches) {
+      return privateJson({ success: false, error: "No request found for the provided reference and email." }, 404);
     }
-
-    // Require email match for privacy protection if requested publicly
-    if (email && record.clientEmail.toLowerCase() !== email) {
-      return NextResponse.json(
-        { success: false, error: "The provided email address does not match the record for this reference." },
-        { status: 403 }
-      );
-    }
-
-    // Return sanitized status information without leaking internal notes
-    return NextResponse.json({
+    return privateJson({
       success: true,
       request: {
-        reference: record.reference,
-        status: record.status,
-        projectTitle: record.projectTitle,
-        primaryService: record.primaryService,
-        createdAt: record.createdAt,
-        updatedAt: record.updatedAt,
-        estimatedResponseTime: "Within 24 business hours",
+        reference: record.reference, status: record.status, projectTitle: record.projectTitle,
+        primaryService: record.primaryService, createdAt: record.createdAt, updatedAt: record.updatedAt,
+        estimatedResponseTime: "Response timing will be confirmed after reviewing your request.",
       },
     });
   } catch (error) {
-    console.error("[Status API Error]", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to retrieve request status." },
-      { status: 500 }
-    );
-  }
+    return requestErrorResponse(error);
+  } finally { release?.(); }
 }

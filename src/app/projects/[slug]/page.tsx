@@ -8,7 +8,8 @@ import { notFound } from "next/navigation";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
-import { featuredProjects } from "@/data/projects";
+import { featuredProjects, projectRequestHref } from "@/data/projects";
+import { ProjectEvidence } from "@/components/ProjectEvidence";
 import { projectExplanations } from "@/data/plain-language";
 import { GithubIcon } from "@/components/icons/GithubIcon";
 import { 
@@ -80,22 +81,6 @@ export default function ProjectCaseStudyPage({ params }: PageProps) {
       name: "Hossam Ahmed",
       url: "https://hossamahmedwebsite.vercel.app",
     },
-  };
-
-  // Map project category to relevant service ID for CTA
-  const getRelevantServiceId = (category: string) => {
-    switch (category) {
-      case "Backend & APIs":
-        return "backend-development";
-      case "Full-Stack Web":
-        return "fullstack-applications";
-      case "Embedded & IoT":
-        return "embedded-iot";
-      case "Systems & C++":
-        return "management-systems";
-      default:
-        return "website-development";
-    }
   };
 
   return (
@@ -172,7 +157,7 @@ export default function ProjectCaseStudyPage({ params }: PageProps) {
               )}
 
               <Link
-                href={`/services/request?service=${getRelevantServiceId(project.category)}`}
+                href={projectRequestHref(project)}
                 className={buttonClassName()}
               >
                 <span>Request a Similar Project</span>
@@ -192,7 +177,8 @@ export default function ProjectCaseStudyPage({ params }: PageProps) {
           
           {/* Screenshot / Visual Banner if available */}
           {project.thumbnailUrl && (
-            <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xl bg-slate-900">
+            <figure className="space-y-3">
+              <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xl bg-slate-900">
               <Image
                 src={project.thumbnailUrl}
                 alt={project.thumbnailAlt ?? `${project.title} Preview Screenshot`}
@@ -201,7 +187,9 @@ export default function ProjectCaseStudyPage({ params }: PageProps) {
                 sizes="(max-width: 1200px) 100vw, 1024px"
                 className="object-contain bg-slate-950 mx-auto"
               />
-            </div>
+              </div>
+              <figcaption className="text-sm text-slate-600 dark:text-slate-400">{project.id === "student-care" ? "Illustrated project cover; not an application screenshot." : "Existing project screenshot. This image documents the interface and does not establish a working deployment, test result, or production outcome."}</figcaption>
+            </figure>
           )}
 
           {/* Section 1: Problem Statement */}
@@ -262,6 +250,11 @@ export default function ProjectCaseStudyPage({ params }: PageProps) {
             </p>
           </section>
 
+          {project.evidence && <section aria-label="Implementation evidence" className="p-5 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold">Decisions, Results &amp; Source Artifacts</h2>
+            <ProjectEvidence project={project} />
+          </section>}
+
           <details className="obs-disclosure">
             <summary>Tools, technical rationale &amp; challenges</summary>
             <div className="obs-disclosure-content space-y-8">
@@ -303,7 +296,7 @@ export default function ProjectCaseStudyPage({ params }: PageProps) {
             </p>
             <div className="pt-2 flex flex-wrap justify-center gap-3">
               <Link
-                href={`/services/request?service=${getRelevantServiceId(project.category)}`}
+                href={projectRequestHref(project)}
                 className={buttonClassName({ variant: "primary" })}
               >
                 <span>Tell Me About Your Project</span>

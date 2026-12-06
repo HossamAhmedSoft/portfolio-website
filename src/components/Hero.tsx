@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { featuredProjects } from "@/data/projects";
 import { projectExplanations } from "@/data/plain-language";
+import { profileCopy } from "@/data/profile";
 import { 
   ArrowRight, 
   ArrowLeft,
@@ -30,7 +31,7 @@ interface HeroProps {
 export function Hero({ onOpenCV }: HeroProps) {
   const { t, isAr } = useLanguage();
 
-  const verifiedPillars = [
+  const pillars = [
     { icon: Terminal, label: t.hero.pillars.java.label, desc: t.hero.pillars.java.desc },
     { icon: Database, label: t.hero.pillars.database.label, desc: t.hero.pillars.database.desc },
     { icon: Globe, label: t.hero.pillars.fullstack.label, desc: t.hero.pillars.fullstack.desc },
@@ -68,7 +69,7 @@ export function Hero({ onOpenCV }: HeroProps) {
                   <span>{t.hero.statusBadge}</span>
                 </div>
                 <div className="text-xs font-mono text-sky-600 dark:text-sky-400">
-                  {isAr ? "مطور برمجيات" : "Software Developer"}
+                  {profileCopy[isAr ? "ar" : "en"].role}
                 </div>
               </div>
             </div>
@@ -88,8 +89,10 @@ export function Hero({ onOpenCV }: HeroProps) {
 
             {/* Position Summary */}
             <p className="obs-hero-summary text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-2xl">
-              {t.hero.summary}
+              {profileCopy[isAr ? "ar" : "en"].summary}
             </p>
+
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400 max-w-2xl">{isAr ? "أساس Java موثق بالشهادات ومشروع مكتبي؛ دراسات الويب توضح مسارات العمل والبيانات وحدود التنفيذ." : "Java foundations are supported by credentials and a desktop project; the web case studies show application workflows, data, and implementation limits."} <Link href="/about#certifications" className="text-sky-700 dark:text-sky-300 underline underline-offset-4">{isAr ? "استعرض الشهادات" : "View credentials"}</Link></p>
 
             {/* Primary Action Buttons */}
             <div className="obs-hero-actions flex flex-wrap items-center gap-3 pt-2">
@@ -180,7 +183,7 @@ export function Hero({ onOpenCV }: HeroProps) {
             {/* Verified Pillar Cards */}
             <div className="obs-hero-ledger lg:col-span-12 pt-6 border-t border-slate-200 dark:border-slate-800/80">
               <div className="obs-hero-pillars grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {verifiedPillars.map((p, idx) => (
+                {pillars.map((p, idx) => (
                   <div 
                     key={idx}
                     className="obs-hero-pillar py-3 text-start"
@@ -199,7 +202,7 @@ export function Hero({ onOpenCV }: HeroProps) {
 
           {/* Complete engineering pipeline, retained below the identity and artwork. */}
           <details className="obs-disclosure obs-hero-pipeline lg:col-span-12">
-            <summary>{isAr ? "للمهتمين بالتقنية: إزاي بربط أجزاء النظام" : "For technical readers: how I connect the parts"}</summary>
+            <summary>{isAr ? "للمهتمين بالتقنية: مجالات العمل في المجموعة" : "For technical readers: areas represented in the collection"}</summary>
             <div className="obs-disclosure-content">
             <div className="obs-pipeline-panel p-6 border border-slate-200 dark:border-slate-800 relative text-start">
               {/* Card Header */}

@@ -1,26 +1,31 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { 
   Lock, 
   Key, 
   Search, 
-  Filter, 
   RefreshCw, 
   Download, 
-  Edit3, 
   Save, 
-  CheckCircle2, 
-  AlertCircle, 
   FileText, 
-  Mail, 
-  Phone, 
-  ExternalLink,
-  ChevronDown,
-  ChevronUp
 } from "lucide-react";
-import { ServiceRequestRecord, RequestStatus } from "@/lib/requestStorage";
+import type { ServiceRequestRecord, RequestStatus } from "@/lib/requestStorage";
+import { featuredProjects } from "@/data/projects";
+
+function clearSavedToken() {
+  try { sessionStorage.removeItem("admin_token"); } catch { /* Storage can be unavailable. */ }
+}
+
+async function fetchRequests(activeToken: string, status = "ALL", query = "", signal?: AbortSignal) {
+  const params = new URLSearchParams({ status, q: query });
+  const response = await fetch(`/api/admin/requests?${params}`, {
+    headers: { Authorization: `Bearer ${activeToken}` }, cache: "no-store", signal,
+  });
+  const data = await response.json();
+  return { response, data };
+}
 
 export default function AdminRequestsPage() {
   const [token, setToken] = useState("");
@@ -35,6 +40,23 @@ export default function AdminRequestsPage() {
   const [editStatus, setEditStatus] = useState<RequestStatus>("New");
   const [editNotes, setEditNotes] = useState("");
   const [updateFeedback, setUpdateFeedback] = useState<string | null>(null);
+  const listController = useRef<AbortController | null>(null);
+  const updateController = useRef<AbortController | null>(null);
+  const authGeneration = useRef(0);
+
+  const signOut = () => {
+    authGeneration.current++;
+    listController.current?.abort();
+    updateController.current?.abort();
+    clearSavedToken();
+    setToken("");
+    setIsAuthenticated(false);
+    setRequests([]);
+    setSelectedRequest(null);
+    setEditNotes("");
+    setIsLoading(false);
+    setUpdatingRef(null);
+  };
 
   const statuses: RequestStatus[] = [
     "New",
@@ -49,58 +71,76 @@ export default function AdminRequestsPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError("");
-    setIsLoading(true);
-
-    try {
-      const res = await fetch(`/api/admin/requests?token=${encodeURIComponent(token.trim())}`);
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setIsAuthenticated(true);
-        setRequests(data.requests);
-        sessionStorage.setItem("admin_token", token.trim());
-      } else {
-        setAuthError(data.error || "Authentication failed. Invalid secret key.");
-      }
-    } catch {
-      setAuthError("Network error while verifying secret.");
-    } finally {
-      setIsLoading(false);
-    }
+    if (!isLoading) await loadRequests(token.trim());
   };
 
   const loadRequests = async (activeToken = token) => {
+    const generation = authGeneration.current;
+    listController.current?.abort();
+    const controller = new AbortController();
+    listController.current = controller;
     setIsLoading(true);
+    setAuthError("");
     try {
-      const url = `/api/admin/requests?token=${encodeURIComponent(activeToken)}&status=${statusFilter}&q=${encodeURIComponent(searchQuery)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { response, data } = await fetchRequests(activeToken, statusFilter, searchQuery, controller.signal);
+      if (controller.signal.aborted || generation !== authGeneration.current) return;
+      if (response.ok && data.success && Array.isArray(data.requests)) {
+        setToken(activeToken);
         setRequests(data.requests);
+        setIsAuthenticated(true);
+        try { sessionStorage.setItem("admin_token", activeToken); } catch { /* This session can continue without restoration. */ }
+      } else {
+        if (response.status === 401 || response.status === 503) signOut();
+        setAuthError(data.error || "Could not load requests. Please try again.");
       }
     } catch {
-      // Ignore
+      if (!controller.signal.aborted && generation === authGeneration.current) setAuthError("Network error while loading requests. Please try again.");
     } finally {
-      setIsLoading(false);
+      if (listController.current === controller && generation === authGeneration.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("admin_token");
-    if (saved) {
-      setToken(saved);
-      loadRequests(saved).then(() => setIsAuthenticated(true));
-    }
+    const controller = new AbortController();
+    listController.current = controller;
+    let saved: string | null = null;
+    try { saved = sessionStorage.getItem("admin_token"); } catch { return; }
+    if (!saved) return () => {
+      controller.abort();
+      updateController.current?.abort();
+    };
+    const activeToken = saved;
+    void fetchRequests(activeToken, "ALL", "", controller.signal).then(({ response, data }) => {
+      if (controller.signal.aborted) return;
+      if (response.ok && data.success && Array.isArray(data.requests)) {
+        setToken(activeToken);
+        setRequests(data.requests);
+        setIsAuthenticated(true);
+      } else {
+        clearSavedToken();
+        setAuthError(data.error || "Your session could not be restored. Sign in again.");
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setAuthError("Could not restore your session. Sign in again.");
+    });
+    return () => {
+      controller.abort();
+      updateController.current?.abort();
+    };
   }, []);
 
   const handleUpdateStatus = async (ref: string) => {
+    if (updateController.current) return;
+    const controller = new AbortController();
+    updateController.current = controller;
+    const generation = authGeneration.current;
     setUpdatingRef(ref);
     setUpdateFeedback(null);
 
     try {
       const res = await fetch("/api/admin/requests", {
         method: "PATCH",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
@@ -113,6 +153,7 @@ export default function AdminRequestsPage() {
       });
 
       const data = await res.json();
+      if (controller.signal.aborted || generation !== authGeneration.current) return;
       if (res.ok && data.success) {
         setUpdateFeedback("Status updated successfully.");
         loadRequests(token);
@@ -120,12 +161,17 @@ export default function AdminRequestsPage() {
           setSelectedRequest(data.request);
         }
       } else {
+        if (res.status === 401) {
+          signOut();
+          setAuthError("Your session is no longer valid. Sign in again.");
+        }
         setUpdateFeedback(data.error || "Failed to update status.");
       }
     } catch {
-      setUpdateFeedback("Network error while updating.");
+      if (!controller.signal.aborted && generation === authGeneration.current) setUpdateFeedback("Network error while updating.");
     } finally {
-      setUpdatingRef(null);
+      if (updateController.current === controller) updateController.current = null;
+      if (generation === authGeneration.current) setUpdatingRef(null);
     }
   };
 
@@ -158,14 +204,17 @@ export default function AdminRequestsPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+              <label htmlFor="admin-key" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 Secret Key
               </label>
               <div className="relative">
                 <input
+                  id="admin-key"
                   type="password"
                   required
-                  placeholder="Enter ADMIN_SECRET_KEY"
+                  placeholder="Enter your authorization key"
+                  autoComplete="current-password"
+                  maxLength={4096}
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -175,7 +224,7 @@ export default function AdminRequestsPage() {
             </div>
 
             {authError && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+              <div role="alert" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
                 {authError}
               </div>
             )}
@@ -231,10 +280,7 @@ export default function AdminRequestsPage() {
             <span className="hidden sm:inline">Export</span>
           </button>
           <button
-            onClick={() => {
-              sessionStorage.removeItem("admin_token");
-              setIsAuthenticated(false);
-            }}
+            onClick={signOut}
             className="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60"
           >
             Sign Out
@@ -242,13 +288,16 @@ export default function AdminRequestsPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 break-words">
+        {authError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{authError}</p>}
         
         {/* Filters and Search Bar */}
         <div className="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 flex flex-wrap gap-3 items-center justify-between">
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             <div className="relative flex-1 min-w-[200px]">
-              <input
+                <input
+                  aria-label="Search requests"
+                  maxLength={200}
                 type="text"
                 placeholder="Search by reference, title, or client..."
                 value={searchQuery}
@@ -260,6 +309,7 @@ export default function AdminRequestsPage() {
             </div>
 
             <select
+              aria-label="Filter by request status"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -298,6 +348,15 @@ export default function AdminRequestsPage() {
                 return (
                   <div
                     key={req.reference}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelected}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        event.currentTarget.click();
+                      }
+                    }}
                     onClick={() => {
                       setSelectedRequest(req);
                       setEditStatus(req.status);
@@ -338,6 +397,7 @@ export default function AdminRequestsPage() {
                       <span>{new Date(req.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
+
                 );
               })}
             </div>
@@ -359,6 +419,14 @@ export default function AdminRequestsPage() {
                   </div>
 
                   {/* Client Info */}
+                  {selectedRequest.referenceProjectId && (
+                    <div className="text-sm">
+                      <span className="block font-semibold">Reference project</span>
+                      <Link className="text-sky-700 dark:text-sky-300 underline" href={`/projects/${selectedRequest.referenceProjectId}`}>
+                        {featuredProjects.find((project) => project.id === selectedRequest.referenceProjectId)?.title || selectedRequest.referenceProjectId}
+                      </Link>
+                    </div>
+                  )}
                   <div className="space-y-1.5 text-xs">
                     <span className="font-mono text-[10px] uppercase text-slate-400 font-bold block">Client Information</span>
                     <div className="font-bold text-sm text-slate-900 dark:text-white">{selectedRequest.clientName}</div>
@@ -401,8 +469,9 @@ export default function AdminRequestsPage() {
                     <span className="font-mono text-[10px] uppercase text-slate-400 font-bold block">Update Status &amp; Notes</span>
                     
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">Status</label>
+                      <label htmlFor="request-status" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">Status</label>
                       <select
+                        id="request-status"
                         value={editStatus}
                         onChange={(e) => setEditStatus(e.target.value as RequestStatus)}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
@@ -414,8 +483,10 @@ export default function AdminRequestsPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">Internal Notes</label>
+                      <label htmlFor="request-notes" className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">Internal Notes</label>
                       <textarea
+                        id="request-notes"
+                        maxLength={2000}
                         rows={2}
                         placeholder="Internal assessment notes (not visible to client)..."
                         value={editNotes}
@@ -425,7 +496,7 @@ export default function AdminRequestsPage() {
                     </div>
 
                     {updateFeedback && (
-                      <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                      <div role="status" className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                         {updateFeedback}
                       </div>
                     )}

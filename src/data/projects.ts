@@ -26,6 +26,15 @@ export interface ProjectHighlight {
   };
 }
 
+export interface ProjectEvidence {
+  decision: string;
+  result: string;
+  limit: string;
+  artifacts: { path: string; label: string; labelAr: string }[];
+  revision: string;
+  ar: { decision: string; result: string; limit: string };
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -35,6 +44,8 @@ export interface Project {
   technologies: string[];
   status: "Production Ready" | "Verified Prototype" | "Active Case Study" | "Engineering Prototype" | "Educational Tool";
   githubUrl: string;
+  requestServiceId?: string;
+  evidence?: ProjectEvidence;
   liveUrl?: string;
   thumbnailUrl?: string;
   thumbnailAlt?: string;
@@ -48,6 +59,7 @@ export interface Project {
 const projectCatalog: Project[] = [
   {
     id: "troy-firebot",
+    requestServiceId: "embedded-iot",
     title: "Troy FireBot — Autonomous IoT Firefighting Robot",
     category: "Embedded & IoT",
     headline: "Autonomous embedded line-tracking robot with flame telemetry, ESP32-CAM stream, and WebSocket telemetry control room.",
@@ -116,6 +128,23 @@ const projectCatalog: Project[] = [
   },
   {
     id: "hr-management-platform",
+    requestServiceId: "management-systems",
+    evidence: {
+      revision: "99335c2f5e8200ef11dcb8c0183625bd645a100c",
+      decision: "Keep member points scoped to the selected member and offer reports as downloadable data and printable views.",
+      result: "The source includes member operations, points-isolation verification code, and CSV / JSON / browser-print reporting. The dashboard screenshot shows the interface; it does not prove deployed behavior.",
+      limit: "Recorded test results have not been rerun here. Live availability and database policy enforcement require separate checks; no production outcome is claimed.",
+      artifacts: [
+        { path: "src/lib/tests/points-isolation-verification.ts", label: "Points isolation verification source", labelAr: "مصدر التحقق من عزل النقاط" },
+        { path: "src/app/[locale]/reports/page.tsx", label: "Report implementation", labelAr: "تنفيذ التقارير" },
+        { path: "docs/TEST_RESULTS.md", label: "Recorded test results", labelAr: "نتائج اختبارات مسجلة" },
+      ],
+      ar: {
+        decision: "تقييد نقاط العضو بالعضو المختار وإتاحة التقارير كبيانات قابلة للتنزيل وعروض للطباعة.",
+        result: "يتضمن المصدر عمليات الأعضاء وكود التحقق من عزل النقاط وتقارير CSV وJSON والطباعة من المتصفح. تعرض لقطة لوحة التحكم الواجهة ولا تثبت سلوك نسخة منشورة.",
+        limit: "لم تُشغّل نتائج الاختبارات المسجلة مجددًا هنا. يلزم فحص مستقل لتوافر النشر وتطبيق سياسات قاعدة البيانات، دون ادعاء نتائج إنتاجية.",
+      },
+    },
     highlight: {
       rank: 1,
       focus: "Full-stack operations",
@@ -193,6 +222,7 @@ const projectCatalog: Project[] = [
   },
   {
     id: "student-information-system-cli",
+    requestServiceId: "management-systems",
     title: "University Student Information System (SIS)",
     category: "Systems & C++",
     headline: "High-performance C++17 object-oriented enterprise terminal ERP with multi-portal access and file persistence.",
@@ -259,6 +289,24 @@ const projectCatalog: Project[] = [
   },
   {
     id: "classical-cryptography-toolkit",
+    requestServiceId: "ai-assisted-consulting",
+    evidence: {
+      revision: "f3bc2dd1bcf09554ed39fe8ef821ee7d16d5679d",
+      decision: "Separate cipher algorithms and alphabet handling from the GUI and CLI so the core transformations can be tested independently.",
+      result: "The repository provides Caesar, Vigenère, and Rail Fence modules, Arabic / English alphabet handling, and dedicated test sources. Its README records a passing core test run.",
+      limit: "No fresh test execution is claimed. The supplied runner omits the separate multilingual module. Classical ciphers are educational and unsuitable for protecting sensitive information.",
+      artifacts: [
+        { path: "ciphers/alphabets.py", label: "Arabic and English alphabet handling", labelAr: "معالجة الأبجديتين العربية والإنجليزية" },
+        { path: "tests/test_multilang.py", label: "Multilingual test source", labelAr: "مصدر اختبارات اللغات" },
+        { path: "tests/run_tests.py", label: "Core test runner", labelAr: "مشغّل الاختبارات الأساسية" },
+        { path: "README.md", label: "Usage and recorded test result", labelAr: "الاستخدام ونتيجة الاختبارات المسجلة" },
+      ],
+      ar: {
+        decision: "فصل خوارزميات التشفير ومعالجة الحروف عن الواجهتين الرسومية والطرفية لاختبار التحويلات الأساسية بصورة مستقلة.",
+        result: "يوفر المستودع وحدات Caesar وVigenère وRail Fence ومعالجة الحروف العربية والإنجليزية ومصادر اختبارات مخصصة. يسجل README نتيجة سابقة ناجحة للاختبارات الأساسية.",
+        limit: "لا يُدّعى تشغيل اختبارات جديد. لا يشمل المشغّل المرفق وحدة اختبارات اللغات المنفصلة. الشفرات الكلاسيكية تعليمية ولا تصلح لحماية المعلومات الحساسة.",
+      },
+    },
     highlight: {
       rank: 3,
       focus: "Algorithms & testing",
@@ -334,6 +382,7 @@ const projectCatalog: Project[] = [
   },
   {
     id: "crypto-desktop-suite",
+    requestServiceId: "ai-assisted-consulting",
     title: "Java Cryptography & Security Desktop Suite",
     category: "Cryptography",
     headline: "Modern Java Swing desktop workbench implementing AES-CBC, RSA key generation (512–2048 bit), and SHA hashing with FlatLaf UI.",
@@ -361,7 +410,7 @@ const projectCatalog: Project[] = [
         }
       ],
       securityAndTesting: "Uses standard secure random (`SecureRandom`) generators for IV and key creation. Verified compilation with standard `javac` on Java SE.",
-      statusAndLimitations: "Complete functional desktop application."
+      statusAndLimitations: "Java desktop learning project. Legacy options include ECB, SHA-1, and small RSA keys; their presence is educational, not a recommendation for production security. No deployed backend, security audit, or fresh runtime verification is claimed."
     },
     ar: {
       title: "حزمة تطبيقات التشفير وأمن المعلومات المكتبية بلغة Java",
@@ -386,12 +435,30 @@ const projectCatalog: Project[] = [
           }
         ],
         securityAndTesting: "اعتماد مولدات الأرقام العشوائية الآمنة (`SecureRandom`) لتوليد المفاتيح ومتجهات التهيئة، مع التحقق من سلامة الترجمة عبر `javac`.",
-        statusAndLimitations: "تطبيق سطح مكتب مكتمل الوظائف وجاهز للاستخدام."
+        statusAndLimitations: "مشروع Java مكتبي للتعلم. تتضمن الخيارات القديمة ECB وSHA-1 ومفاتيح RSA صغيرة لأغراض تعليمية وليست توصية لأمان الإنتاج. لا يُدّعى وجود خادم منشور أو تدقيق أمني أو تحقق جديد أثناء التشغيل."
       }
     }
   },
   {
     id: "mdboutique-ecommerce-pwa",
+    requestServiceId: "website-development",
+    evidence: {
+      revision: "eb4e1d4810596270be59395c845b3d3600be00cb",
+      decision: "Use browser-side cart persistence and a network-first service worker with cached fallback for the storefront.",
+      result: "The source contains product browsing, cart and checkout screens, a web app manifest, and service-worker caching. Existing storefront screenshots document the interface.",
+      limit: "This is a commerce prototype. Payment processing, deployed admin authorization, and reconciled database policies are not established. No automated test result or sales metric is claimed.",
+      artifacts: [
+        { path: "cart.html", label: "Cart implementation", labelAr: "تنفيذ سلة التسوق" },
+        { path: "checkout.html", label: "Checkout screen source", labelAr: "مصدر شاشة إتمام الطلب" },
+        { path: "sw.js", label: "Caching strategy", labelAr: "استراتيجية التخزين المؤقت" },
+        { path: "supabase/full-schema.sql", label: "Database schema source", labelAr: "مصدر مخطط قاعدة البيانات" },
+      ],
+      ar: {
+        decision: "حفظ السلة داخل المتصفح واستخدام Service Worker يجلب من الشبكة أولًا ويرجع للمحتوى المخزن عند توافره.",
+        result: "يتضمن المصدر تصفح المنتجات وشاشات السلة وإتمام الطلب وملف تعريف تطبيق الويب والتخزين المؤقت. توثق لقطات المتجر الموجودة الواجهة.",
+        limit: "نموذج أولي للتجارة؛ لم تثبت معالجة الدفع أو صلاحيات الإدارة المنشورة أو توحيد سياسات قاعدة البيانات. لا يُدّعى نجاح اختبارات آلية أو مقاييس مبيعات.",
+      },
+    },
     highlight: {
       rank: 2,
       focus: "Commerce & web platform",
@@ -459,6 +526,7 @@ const projectCatalog: Project[] = [
   },
   {
     id: "student-care",
+    requestServiceId: "fullstack-applications",
     title: "StudentCare — University Student Platform",
     category: "Full-Stack Web",
     headline: "A university platform for admissions, campus activities, attendance, participation points, and student follow-up.",
@@ -537,3 +605,15 @@ export const featuredProjects: Project[] = [...projectCatalog].sort(
 );
 
 export const selectedProjectCount = featuredProjects.filter((project) => project.highlight).length;
+
+/** Explicit mapping only: unmapped projects still carry their reference without a guessed service. */
+export function projectRequestHref(project: Project): string {
+  const query = new URLSearchParams();
+  if (project.requestServiceId) query.set("service", project.requestServiceId);
+  query.set("project", project.id);
+  return `/services/request?${query.toString()}`;
+}
+
+export function referenceProjectId(value: unknown): string | undefined {
+  return typeof value === "string" && featuredProjects.some((project) => project.id === value) ? value : undefined;
+}

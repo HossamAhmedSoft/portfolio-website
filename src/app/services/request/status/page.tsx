@@ -25,12 +25,14 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
   const lookupId = useId();
   const requestRef = useRef<AbortController | null>(null);
   const referenceRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const [reference, setReference] = useState(initialRef);
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [referenceInvalid, setReferenceInvalid] = useState(false);
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const [result, setResult] = useState<{
     reference: string;
     status: string;
@@ -44,10 +46,17 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
   const fetchStatus = useCallback(async (refCode: string, emailAddr: string) => {
     setResult(null);
     setReferenceInvalid(false);
+    setEmailInvalid(false);
     if (!refCode.trim()) {
       setError("Please enter a valid request reference code.");
       setReferenceInvalid(true);
       referenceRef.current?.focus();
+      return;
+    }
+    if (!emailAddr.trim() || !emailRef.current?.checkValidity()) {
+      setError("Enter the email address used when submitting your request.");
+      setEmailInvalid(true);
+      emailRef.current?.focus();
       return;
     }
 
@@ -58,11 +67,13 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
     setError(null);
 
     try {
-      const url = `/api/services/request/status?ref=${encodeURIComponent(refCode.trim())}${
-        emailAddr.trim() ? `&email=${encodeURIComponent(emailAddr.trim())}` : ""
-      }`;
-
-      const res = await fetch(url, { signal: controller.signal });
+      const res = await fetch("/api/services/request/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: refCode.trim(), email: emailAddr.trim() }),
+        cache: "no-store",
+        signal: controller.signal,
+      });
       const data = await res.json();
       if (controller.signal.aborted) return;
 
@@ -82,16 +93,10 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    // Defer automatic lookup so an immediately cleaned-up effect starts no request.
-    void Promise.resolve().then(() => {
-      if (initialRef && !cancelled) void fetchStatus(initialRef, "");
-    });
     return () => {
-      cancelled = true;
       requestRef.current?.abort();
     };
-  }, [initialRef, fetchStatus]);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,7 +132,7 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
           Track Your Project Request Status
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
-          Enter the unique reference code provided upon submission to check the current review stage and history.
+          Enter your request reference and the email address used to submit it. Both are required to view its current status.
         </p>
       </div>
 
@@ -145,7 +150,8 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
             required
             aria-invalid={referenceInvalid}
             aria-describedby={referenceInvalid ? `${lookupId}-error` : undefined}
-            placeholder="e.g., REQ-20261013-A8F2"
+            maxLength={85}
+            placeholder="e.g., REQ-20261206-A8F2B1C3D4E5F607"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-mono text-sm text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -154,13 +160,18 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
 
         <div>
           <label htmlFor={`${lookupId}-email`} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-            Client Email Address (for verification)
+            Client Email Address *
           </label>
           <input
+            ref={emailRef}
             id={`${lookupId}-email`}
             name="email"
             autoComplete="email"
             type="email"
+            required
+            maxLength={150}
+            aria-invalid={emailInvalid}
+            aria-describedby={emailInvalid ? `${lookupId}-error` : undefined}
             placeholder="client@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -232,7 +243,7 @@ function StatusLookupForm({ initialRef }: { initialRef: string }) {
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 items-center justify-between text-xs">
-            <span className="text-slate-600 dark:text-slate-400">Response SLA Status:</span>
+            <span className="text-slate-600 dark:text-slate-400">Next update:</span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400">{result.estimatedResponseTime}</span>
           </div>
 

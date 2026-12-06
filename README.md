@@ -6,15 +6,15 @@
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat&logo=react)](https://react.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> A premium, production-ready developer portfolio showcasing real software engineering projects, backend architecture (Java & Spring Boot), Oracle SQL database design, embedded systems & robotics (Troy FireBot), and verified technical credentials.
+> A developer portfolio focused on Java backend development and relational data, with source-linked web, desktop, and embedded case studies. Project evidence distinguishes implementation details, recorded test results, and runtime limitations.
 
 ---
 
 ## 👨‍💻 Engineering Identity & Positioning
 
 - **Name:** Hossam Ahmed
-- **Title:** Software Developer | Backend & Full-Stack Engineering | Embedded Systems & AI Enthusiast
-- **Focus:** Java Backend Engineering (Spring Boot 3, REST APIs, JPA/Hibernate, JWT), Full-Stack Next.js/TypeScript, Embedded C++ Firmware (Arduino & ESP32-CAM)
+- **Title:** Software Developer · Java Backend Focus
+- **Focus:** Java backend development and relational data. Public examples include Java desktop software, database-backed web applications, and embedded firmware. The selected web projects are not presented as proof of a deployed Spring Boot service.
 - **GitHub:** [@HossamAhmedSoft](https://github.com/HossamAhmedSoft)
 - **Email:** [Kabtinhosa@yahoo.com](mailto:Kabtinhosa@yahoo.com)
 
@@ -32,9 +32,9 @@
    - Embedded C++17 state loop architecture (`firebot.ino`) with sensor sampling, threshold triggers, and real screenshots/diagrams.
    - Transparent disclosure that computer vision flame detection is an experimental OpenCV prototype.
 
-3. **Curated Showcase & Case Study Modals:**
+3. **Curated Showcase & Case Study Pages:**
    - Interactive category filtering (Backend & APIs, Embedded & Systems, Full-Stack & Desktop, Security & Algorithms).
-   - In-depth modal dialogs detailing **Problem & Objective**, **System Architecture**, **Individual Contribution**, **Key Features**, **Engineering Challenges & Solutions**, **Testing & Verification**, and **Limitations/Roadmap**.
+   - Dedicated project pages detailing **Problem & Objective**, **System Architecture**, **Individual Contribution**, **Key Features**, **Engineering Challenges & Solutions**, **Testing & Verification**, and **Limitations/Roadmap**. Selected projects link to source artifacts at specific repository revisions.
 
 4. **Authentic Certifications Lightbox:**
    - Full previews of all 8 verified credentials (Oracle Database Programming with SQL, Database Design, Database Foundations, Java Programming, Java Fundamentals, Java Foundations, Microsoft MTA 98-388, RoboCup MICA 2023).
@@ -92,7 +92,7 @@ portfolio-website/
 │       ├── education.ts       # NCTU & MICA academic milestones
 │       ├── projects.ts        # 8 featured projects with comprehensive case study data
 │       └── skills.ts          # Categorized technical competencies
-├── next.config.ts             # Next.js configuration
+├── next.config.mjs            # Next.js configuration
 ├── package.json               # Dependencies and build scripts
 ├── postcss.config.mjs         # PostCSS plugins
 └── tsconfig.json              # Strict TypeScript compiler options
@@ -103,7 +103,7 @@ portfolio-website/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 18.18.0 or newer
+- Node.js 22 is used by CI; the installed Next.js package requires Node.js 20.9.0 or newer.
 - npm, yarn, or pnpm
 
 ### Installation
@@ -137,20 +137,38 @@ npm run build        # npx next build --webpack
 
 # Serve production build locally
 npm run start        # npx next start -p 3000
+
+# Safe unit suites (no external notification transport or application request store)
+npm run test:controls
+npm run test:drafts
+
+# Full lint baseline
+npm run lint
 ```
 
 ---
 
 ## 🚢 Deployment
 
-### Deploy to Vercel (Recommended)
+The current request store supports **one host with a durable local filesystem**. It is not a shared database and must not be treated as durable serverless storage. A portfolio page build can succeed without request-storage configuration; intake and administration fail closed when required runtime configuration is absent.
 
-1. Push your repository to GitHub: `HossamAhmedSoft/portfolio-website`.
-2. Go to [Vercel](https://vercel.com/) and click **Add New Project**.
-3. Import the `portfolio-website` repository.
-4. Framework preset: **Next.js**.
-5. Click **Deploy**. Vercel will automatically build and assign a production URL (e.g., `https://hossamahmedsoft-portfolio.vercel.app`).
-6. (Optional) Add your custom domain under **Project Settings > Domains**.
+Configure these names through the host's environment settings. Do not commit values:
+
+| Name | Purpose |
+| --- | --- |
+| `SERVICE_REQUEST_DATA_DIR` | Durable directory outside publicly served assets. Required for production and tests. Development defaults to the existing `data` directory. |
+| `ADMIN_SECRET_KEY` | Existing admin credential name; missing configuration disables administration. Authentication uses the Authorization bearer header, never URL parameters. |
+| `TRUSTED_CLIENT_IP_HEADER` | Optional single-IP header overwritten by your trusted ingress. Never configure a client-controlled header. Without it, anonymous visitors share a conservative per-process request allowance. |
+| `RESEND_API_KEY` | Existing optional owner-email transport. Missing configuration does not prevent a durably saved receipt. |
+| `NOTIFICATION_EMAIL` | Existing owner notification recipient. Client confirmation emails are not sent by this transport. |
+
+Status lookup uses `POST /api/services/request/status` with JSON `{ "ref": "...", "email": "..." }`. Both values must match. Public results exclude contact details and internal notes and are marked private/no-store. GET lookup is disabled.
+
+Writes are serialized using an exclusive lock directory and atomically replace the JSON file. A crash can leave a lock behind; an operator must verify there is no active writer before recovering it. Keep backups and monitor storage capacity (the current store limit is 32 MiB). Multi-host or serverless request intake requires a durable shared storage implementation before enabling it.
+
+Rate limits are per process and reset on restart. Defaults are five intake attempts and twenty lookups per client bucket per ten minutes, with global/concurrency caps. Configure and verify trusted ingress behavior for the actual deployment.
+
+The GitHub workflow runs lint, isolated control/draft tests, the production build, and type checks. At this change's baseline, the legacy controls fixture needs repair and `scripts/test-service-system.ts` has a lint error. The legacy API test script is intentionally not wired into `npm test`: it predates the current contracts and can access the application store or notification transport. Do not run it against real data or configured email delivery. Test-file repairs and backend integration coverage remain required before treating CI as passing.
 
 ---
 

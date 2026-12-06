@@ -21,8 +21,8 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Java (JDK 17, 21 LTS, 25)",
         level: "Advanced",
-        projectEvidence: "Object-oriented Java across REST services, Swing desktop applications, and JDBC persistence",
-        projectEvidenceAr: "برمجة كائنية بلغة Java في خدمات REST وتطبيقات Swing المكتبية والتخزين عبر JDBC"
+        projectEvidence: "Microsoft MTA and Oracle Academy Java credentials; Java Swing cryptography desktop project",
+        projectEvidenceAr: "شهادات Java من Microsoft MTA وOracle Academy ومشروع تشفير مكتبي بـJava Swing"
       },
       {
         name: "SQL (Oracle SQL & PostgreSQL)",
@@ -69,16 +69,16 @@ export const skillCategories: SkillCategory[] = [
     descriptionAr: "أطر العمل والبروتوكولات والأنماط المعمارية لتشغيل الخوادم والواجهات البرمجية الآمنة.",
     skills: [
       {
-        name: "Spring Boot 3 & 4",
-        level: "Proficient",
-        projectEvidence: "REST controllers, service-layer logic, and relational persistence in Java applications",
-        projectEvidenceAr: "متحكمات REST ومنطق طبقة الخدمات والتخزين العلائقي في تطبيقات Java"
+        name: "Spring Boot",
+        level: "Working Knowledge",
+        projectEvidence: "Working knowledge of controllers, service logic, and persistence; selected public case studies do not establish a deployed Spring Boot service",
+        projectEvidenceAr: "معرفة بالمتحكمات ومنطق الخدمات وحفظ البيانات؛ لا تثبت دراسات الحالة العامة المختارة نشر خدمة Spring Boot"
       },
       {
         name: "Spring Security & JWT",
-        level: "Proficient",
-        projectEvidence: "Stateless Token Authentication & RBAC Filters",
-        projectEvidenceAr: "مصادقة التوكن عديمة الحالة (JWT) وترشيح الصلاحيات (RBAC)"
+        level: "Working Knowledge",
+        projectEvidence: "Authentication and role concepts; production enforcement is not established by the selected work",
+        projectEvidenceAr: "مفاهيم المصادقة والأدوار؛ تطبيق الحماية إنتاجيًا غير مثبت في الأعمال المختارة"
       },
       {
         name: "RESTful API Design",
@@ -101,8 +101,8 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Hibernate / JPA & HikariCP",
         level: "Proficient",
-        projectEvidence: "Relational entity mappings, repository-backed CRUD, and connection-pool configuration",
-        projectEvidenceAr: "ربط الكيانات العلائقية وعمليات CRUD عبر المستودعات وإعداد مجمعات الاتصال"
+        projectEvidence: "Knowledge of entity mappings and persistence configuration; selected Java evidence is a desktop project",
+        projectEvidenceAr: "معرفة بربط الكيانات وإعداد حفظ البيانات؛ دليل Java المختار مشروع مكتبي"
       },
       {
         name: "Layered Backend Design",
@@ -241,8 +241,8 @@ export const skillCategories: SkillCategory[] = [
       {
         name: "Git & GitHub Administration",
         level: "Advanced",
-        projectEvidence: "Clean commit history, branch management, 22 verified public repositories",
-        projectEvidenceAr: "سجل تعديلات منظم، وإدارة الفروع، و22 مستودعاً عاماً موثقاً على GitHub"
+        projectEvidence: "Public project repositories, source history, and artifact links in the portfolio case studies",
+        projectEvidenceAr: "مستودعات المشاريع العامة وسجل المصدر وروابط الملفات في دراسات الحالة"
       },
       {
         name: "Automated Testing (unittest, JUnit)",

@@ -11,6 +11,7 @@ import {
   priorityLevels 
 } from "@/data/services";
 import { serviceExplanations } from "@/data/plain-language";
+import { featuredProjects, referenceProjectId } from "@/data/projects";
 import { useLanguage } from "./LanguageProvider";
 import { trackEvent } from "@/lib/analytics";
 import { useClipboard } from "@/hooks/useClipboard";
@@ -25,15 +26,36 @@ import {
   AlertCircle, 
   Send, 
   ShieldCheck, 
-  Clock, 
   ChevronRight
 } from "lucide-react";
+
+// Match the intake contract without importing server-only validation into the browser.
+const textFields: Record<string, { max: number; step: number }> = {
+  projectTitle: { max: 200, step: 2 }, description: { max: 3000, step: 2 },
+  projectGoals: { max: 2000, step: 2 }, targetAudience: { max: 500, step: 2 },
+  preferredTechnologies: { max: 300, step: 2 }, referenceUrl: { max: 500, step: 2 },
+  clientName: { max: 100, step: 4 }, clientEmail: { max: 150, step: 4 },
+  organization: { max: 150, step: 4 }, contactHandle: { max: 100, step: 4 },
+  countryOrTimezone: { max: 100, step: 4 }, additionalNotes: { max: 2000, step: 5 },
+  referralSource: { max: 100, step: 5 },
+};
+
+function validReferenceUrl(value: string): boolean {
+  try {
+    if (/[\s\\]/.test(value) || !/^https?:\/\//i.test(value)) return false;
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) && !!url.hostname && !url.username && !url.password;
+  } catch { return false; }
+}
 
 export function ServiceRequestWorkflow() {
   const searchParams = useSearchParams();
   const serviceFromUrl = searchParams.get("service");
   const validServiceFromUrl = servicesCatalog.some((item) => item.id === serviceFromUrl) ? serviceFromUrl : null;
-  const initialServiceFromUrl = validServiceFromUrl || "website-development";
+  const projectFromUrl = searchParams.get("project");
+  const validProjectFromUrl = referenceProjectId(projectFromUrl);
+  const projectServiceFromUrl = featuredProjects.find((project) => project.id === validProjectFromUrl)?.requestServiceId;
+  const initialServiceFromUrl = validServiceFromUrl || projectServiceFromUrl || "website-development";
   const { isAr } = useLanguage();
   const honeypotId = useId();
   const formId = useId();
@@ -49,13 +71,14 @@ export function ServiceRequestWorkflow() {
   const [currentStep, setCurrentStep] = useState(1);
 
   // Form State
-  const [formData, setFormData] = useState(() => createRequestForm(initialServiceFromUrl, isAr ? "ar" : "en"));
+  const [formData, setFormData] = useState(() => createRequestForm(initialServiceFromUrl, isAr ? "ar" : "en", validProjectFromUrl));
   const [returnToReview, setReturnToReview] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftStatus, setDraftStatus] = useState<"empty" | "restored" | "saved" | "invalid" | "unavailable" | "cleared">("empty");
   const draftStorageRef = useRef<Storage | null>(null);
   const draftStoppedRef = useRef(false);
   const initialUrlServiceRef = useRef(validServiceFromUrl);
+  const initialUrlProjectRef = useRef(validProjectFromUrl);
 
   // UI States
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -64,26 +87,34 @@ export function ServiceRequestWorkflow() {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<{
     reference: string;
-    message: string;
-    estimatedResponseTime: string;
   } | null>(null);
   const copiedRef = clipboard.status === "copied";
   const copyError = clipboard.status === "error"
     ? (isAr ? "تعذر النسخ. يمكنك تحديد الرقم ونسخه يدويًا." : "Copy unavailable. Select and copy the reference manually.")
     : "";
   const [previousUrlService, setPreviousUrlService] = useState(serviceFromUrl);
+  const [previousUrlProject, setPreviousUrlProject] = useState(projectFromUrl);
 
   // A changed, valid URL selection updates only this field, preserving the draft.
   if (previousUrlService !== serviceFromUrl) {
     setPreviousUrlService(serviceFromUrl);
     if (validServiceFromUrl) setFormData((prev) => selectPrimaryService(prev, validServiceFromUrl));
   }
+  if (previousUrlProject !== projectFromUrl) {
+    setPreviousUrlProject(projectFromUrl);
+    if (validProjectFromUrl) {
+      setFormData((prev) => ({
+        ...(validServiceFromUrl || projectServiceFromUrl ? selectPrimaryService(prev, validServiceFromUrl || projectServiceFromUrl!) : prev),
+        referenceProjectId: validProjectFromUrl,
+      }));
+    }
+  }
 
   useEffect(() => {
     // Storage is only read after hydration; saving waits for the restored state to commit.
     try {
       draftStorageRef.current = window.sessionStorage;
-      const draft = loadRequestDraft(draftStorageRef.current, initialUrlServiceRef.current);
+      const draft = loadRequestDraft(draftStorageRef.current, initialUrlServiceRef.current, initialUrlProjectRef.current);
       if (draft.status === "restored") {
         setFormData(draft.form);
         setCurrentStep(draft.step);
@@ -106,7 +137,7 @@ export function ServiceRequestWorkflow() {
     const removed = draftStorageRef.current ? removeRequestDraft(draftStorageRef.current) : false;
     // Do not immediately recreate the draft that the user just removed.
     draftStoppedRef.current = true;
-    setFormData(createRequestForm(initialServiceFromUrl, isAr ? "ar" : "en"));
+    setFormData(createRequestForm(initialServiceFromUrl, isAr ? "ar" : "en", validProjectFromUrl));
     setCurrentStep(1);
     setReturnToReview(false);
     setErrors({});
@@ -126,8 +157,9 @@ export function ServiceRequestWorkflow() {
   const fieldProps = (name: string) => ({
     id: fieldId(name),
     name,
+    ...(textFields[name] ? { maxLength: textFields[name].max } : {}),
     "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": errors[name] ? fieldId(`${name}-error`) : undefined,
+    "aria-describedby": errors[name] ? fieldId("validation-errors") : undefined,
   });
 
   const focusError = (newErrors: Record<string, string>) => {
@@ -137,6 +169,7 @@ export function ServiceRequestWorkflow() {
   // Find active service metadata
   const selectedService = servicesCatalog.find((s) => s.id === formData.primaryService) || servicesCatalog[0];
   const selectedServiceTitle = serviceExplanations[selectedService.id]?.[isAr ? "ar" : "en"].title ?? (isAr ? selectedService.ar.name : selectedService.name);
+  const sourceProject = featuredProjects.find((project) => project.id === formData.referenceProjectId);
 
   const handleContextualChange = (questionId: string, value: string) => {
     setFormData((prev) => ({
@@ -161,6 +194,12 @@ export function ServiceRequestWorkflow() {
   // Step Validation
   const getStepErrors = (stepNumber: number): Record<string, string> => {
     const newErrors: Record<string, string> = {};
+    for (const [name, { max, step }] of Object.entries(textFields)) {
+      const value = formData[name as keyof typeof formData];
+      if (step === stepNumber && typeof value === "string" && value.length > max) {
+        newErrors[name] = isAr ? `الحد الأقصى ${max} حرفًا.` : `Use no more than ${max} characters.`;
+      }
+    }
 
     if (stepNumber === 1) {
       if (!servicesCatalog.some((item) => item.id === formData.primaryService)) {
@@ -175,20 +214,38 @@ export function ServiceRequestWorkflow() {
       if (!formData.description.trim() || formData.description.trim().length < 15) {
         newErrors.description = isAr ? "يرجى كتابة وصف أولي للمشروع (15 حرفاً على الأقل)" : "Please describe your project (at least 15 characters).";
       }
-      if (formData.referenceUrl) {
-        try {
-          const reference = new URL(formData.referenceUrl);
-          if (!/^https?:$/.test(reference.protocol) || !reference.hostname) throw new Error("Invalid reference URL");
-        } catch {
-          newErrors.referenceUrl = isAr ? "اكتب رابطًا صحيحًا يبدأ بـ http:// أو https://" : "Enter a valid URL starting with http:// or https://";
-        }
+      if (formData.referenceUrl.trim() && !validReferenceUrl(formData.referenceUrl.trim())) {
+        newErrors.referenceUrl = isAr ? "اكتب رابطًا صحيحًا يبدأ بـ http:// أو https:// دون بيانات دخول أو مسافات." : "Enter a valid http:// or https:// URL without sign-in details or spaces.";
+      }
+      if (formData.platforms.length === 0) {
+        newErrors.platforms = isAr ? "اختر منصة واحدة على الأقل، أو اختر أخرى إن لم تكن متأكدًا." : "Choose at least one platform, or Other if you are unsure.";
       }
       // Check required contextual questions
       selectedService.contextualQuestions.forEach((q) => {
-        if (q.required && !formData.contextualAnswers[q.id]?.trim()) {
+        const answer = formData.contextualAnswers[q.id] ?? "";
+        if (answer.length > 1000) {
+          newErrors[`ctx_${q.id}`] = isAr ? "الحد الأقصى 1000 حرف." : "Use no more than 1000 characters.";
+        } else if (q.required && !answer.trim()) {
           newErrors[`ctx_${q.id}`] = isAr ? `يرجى الإجابة على: ${q.label}` : `Please answer: ${q.label}`;
+        } else if (q.options && formData.contextualAnswers[q.id] && !q.options.includes(formData.contextualAnswers[q.id])) {
+          newErrors[`ctx_${q.id}`] = isAr ? "يرجى اختيار إجابة من القائمة." : "Please choose an answer from the list.";
+        } else if (q.id === "designReference" && answer.trim() && !answer.trim().split(/[\s,]+/).every(validReferenceUrl)) {
+          newErrors[`ctx_${q.id}`] = isAr ? "استخدم روابط http:// أو https:// صحيحة مفصولة بمسافات أو فواصل." : "Use valid http:// or https:// links separated by spaces or commas.";
         }
       });
+    }
+
+    if (stepNumber === 3) {
+      for (const name of ["startDate", "targetDeadline"] as const) {
+        const value = formData[name];
+        if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) ||
+          new Date(value).toISOString().slice(0, 10) !== value || value < "1900-01-01" || value > "2100-12-31")) {
+          newErrors[name] = isAr ? "اختر تاريخًا صحيحًا بين عامي 1900 و2100." : "Choose a valid date between 1900 and 2100.";
+        }
+      }
+      if (formData.startDate && formData.targetDeadline && formData.targetDeadline < formData.startDate) {
+        newErrors.targetDeadline = isAr ? "موعد التسليم يجب ألا يسبق تاريخ البدء." : "The deadline must be on or after the start date.";
+      }
     }
 
     if (stepNumber === 4) {
@@ -196,7 +253,7 @@ export function ServiceRequestWorkflow() {
         newErrors.clientName = isAr ? "يرجى كتابة اسمك أو اسم المؤسسة" : "Please enter your full name.";
       }
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!formData.clientEmail.trim() || !emailRegex.test(formData.clientEmail.trim())) {
+      if (!formData.clientEmail.trim() || !emailRegex.test(formData.clientEmail.trim()) || /[<>"(),:;\\\[\]]/.test(formData.clientEmail)) {
         newErrors.clientEmail = isAr ? "يرجى كتابة بريد إلكتروني صحيح" : "Please enter a valid email address.";
       }
     }
@@ -273,8 +330,6 @@ export function ServiceRequestWorkflow() {
         trackEvent("ServiceRequest", "submission_success", data.reference);
         setSubmissionResult({
           reference: data.reference,
-          message: data.message,
-          estimatedResponseTime: data.estimatedResponseTime || "Within 24 business hours",
         });
         setSubmitSuccess(true);
       } else {
@@ -304,13 +359,13 @@ export function ServiceRequestWorkflow() {
 
           <div className="space-y-2">
             <span className="text-xs font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold block">
-              {isAr ? "تم استلام الطلب بنجاح" : "Service Request Confirmed"}
+              {isAr ? "تم استلام الطلب" : "Request Received"}
             </span>
             <h2 ref={successRef} tabIndex={-1} className="text-3xl font-extrabold text-slate-900 dark:text-white">
               {isAr ? "شكراً لتواصلك وثقتك المهنية" : "Thank You, Your Request Has Been Logged"}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto">
-              {submissionResult.message}
+              {isAr ? "تم حفظ طلبك بهذا الرقم المرجعي. الاستلام لا يعني قبول المشروع أو تأكيد موعد البدء. لا تُرسل رسالة تأكيد تلقائية إليك؛ احتفظ بهذا الإيصال للمتابعة." : "Your request was saved with this reference. Receipt does not mean the project is accepted or a start date is confirmed. No automatic confirmation email is sent to you; keep this receipt for follow-up."}
             </p>
             {draftStatus === "unavailable" && (
               <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
@@ -347,15 +402,14 @@ export function ServiceRequestWorkflow() {
             <p role="status" className="text-sm text-rose-700 dark:text-rose-300 empty:hidden">{copyError}</p>
           </div>
 
-          {/* SLA & Direct Follow-up */}
+          {/* Receipt and follow-up: no response-time or notification guarantee. */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-start max-w-lg mx-auto pt-2">
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1">
               <span className="obs-muted text-xs font-mono flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-sky-500" />
-                <span>{isAr ? "زمن المراجعة المتوقع" : "Expected Response Time"}</span>
+                <span>{isAr ? "الخطوة التالية" : "What happens next"}</span>
               </span>
               <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                {submissionResult.estimatedResponseTime}
+                {isAr ? "تقييم النطاق والتوافر قبل الاتفاق على العرض والجدول. لا يوجد موعد رد مضمون." : "Scope and availability are reviewed before agreeing a proposal and schedule. No response time is guaranteed."}
               </span>
             </div>
 
@@ -371,6 +425,7 @@ export function ServiceRequestWorkflow() {
                 <span>{isAr ? "فحص حالة الطلب لاحقاً" : "Track status online"}</span>
                 <ChevronRight className="w-3 h-3" />
               </Link>
+              <p className="text-xs text-slate-600 dark:text-slate-300">{isAr ? "ستحتاج إلى كتابة البريد الإلكتروني الذي أرسلت به الطلب." : "You will need to enter the email used for this request."}</p>
             </div>
           </div>
 
@@ -389,7 +444,7 @@ export function ServiceRequestWorkflow() {
               rel="noopener noreferrer"
               className={buttonClassName()}
             >
-              {isAr ? "متابعة فورية عبر واتساب" : "Direct WhatsApp Notification"}
+              {isAr ? "فتح واتساب للمتابعة" : "Open WhatsApp to Follow Up"}
             </a>
           </div>
         </div>
@@ -419,6 +474,7 @@ export function ServiceRequestWorkflow() {
     { step: 1, title: isAr ? "الخدمة" : "Service", answers: [
       [isAr ? "الخدمة الأساسية" : "Primary service", selectedServiceTitle],
       [isAr ? "الخدمة الإضافية" : "Secondary service", formData.secondaryService ? serviceTitle(formData.secondaryService) : ""],
+      [isAr ? "المشروع المرجعي" : "Reference project", sourceProject ? (isAr ? sourceProject.ar.title : sourceProject.title) : ""],
     ] },
     { step: 2, title: isAr ? "نطاق المشروع" : "Scope", answers: [
       [isAr ? "عنوان المشروع" : "Project title", formData.projectTitle],
@@ -532,7 +588,7 @@ export function ServiceRequestWorkflow() {
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-300">
         <div className="space-y-1 flex-1 min-w-0">
-          <p>{isAr ? "تُحفظ مسودة مؤقتة في جلسة علامة التبويب هذه فقط، دون الموافقة على الخصوصية." : "A temporary draft is saved in this tab's session only, without privacy consent."}</p>
+          <p>{isAr ? "يمكن استعادة إجاباتك عند إعادة تحميل علامة التبويب هذه. ستحتاج لتأكيد الموافقة مجددًا قبل الإرسال. تجنب إدخال أسرار أو بيانات حساسة." : "Your answers can be restored when you reload this tab. You must confirm consent again before submitting. Avoid entering secrets or sensitive records."}</p>
           <p role="status" aria-atomic="true">
             {draftStatus === "restored" ? (isAr ? "تمت استعادة المسودة. يرجى تأكيد الموافقة مجدداً قبل الإرسال." : "Draft restored. Confirm privacy consent again before submitting.")
               : draftStatus === "unavailable" ? (isAr ? "التخزين المؤقت غير متاح. يمكنك المتابعة، لكن قد لا تُستعاد إجاباتك عند إعادة التحميل." : "Temporary storage is unavailable. You can continue, but your answers may not survive a reload.")
@@ -545,6 +601,14 @@ export function ServiceRequestWorkflow() {
           {isAr ? "مسح المسودة والبدء من جديد" : "Clear draft & start over"}
         </Button>
       </div>
+
+      {sourceProject && (
+        <aside aria-label={isAr ? "المشروع المرجعي" : "Reference project"} className="mb-6 p-5 rounded-2xl border border-sky-200 dark:border-sky-900 bg-sky-50/40 dark:bg-sky-950/20 space-y-2 text-sm">
+          <p className="font-semibold">{isAr ? "المشروع الذي ألهم طلبك: " : "Your source project: "}<Link href={`/projects/${sourceProject.id}`} className="text-sky-700 dark:text-sky-300 underline underline-offset-4">{isAr ? sourceProject.ar.title : sourceProject.title}</Link></p>
+          <p>{isAr ? "الخدمة الحالية: " : "Current service: "}{selectedServiceTitle}. {isAr ? "يمكنك تعديل الخدمة في الخطوة الأولى مع الاحتفاظ بهذا المشروع كمرجع." : "You can adjust the service in step 1 while keeping this project as a reference."}</p>
+          <a href={sourceProject.githubUrl} target="_blank" rel="noopener noreferrer" className="text-sky-700 dark:text-sky-300 underline underline-offset-4">{isAr ? "مصدر المشروع على GitHub" : "Project source on GitHub"}</a>
+        </aside>
+      )}
 
       {/* General Form Error Banner */}
       {errors.form && (
@@ -571,6 +635,14 @@ export function ServiceRequestWorkflow() {
 
       {/* Multi-step Container Card */}
       <form onSubmit={handleSubmit} onChangeCapture={() => { draftStoppedRef.current = false; }} onClickCapture={() => { if (!submitSuccess) draftStoppedRef.current = false; }} inert={!draftReady || isSubmitting || undefined} noValidate aria-busy={!draftReady || isSubmitting} className="p-6 sm:p-10 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-8">
+        {Object.keys(errors).some((name) => name !== "form") && <div id={fieldId("validation-errors")} role="alert" className="p-4 rounded-xl border border-rose-300 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-300 space-y-2">
+          <p className="font-semibold">{isAr ? "راجع الحقول التالية للمتابعة:" : "Check these fields to continue:"}</p>
+          <ul className="space-y-2">
+            {Object.entries(errors).filter(([name]) => name !== "form").map(([name, message]) => <li key={name}>
+              <a href={`#${fieldId(name)}`} onClick={(event) => { event.preventDefault(); document.getElementById(fieldId(name))?.focus(); }} className="underline underline-offset-4">{message}</a>
+            </li>)}
+          </ul>
+        </div>}
         
         {/* Invisible Honeypot Field */}
         <div style={{ display: "none" }} aria-hidden="true">
@@ -642,6 +714,19 @@ export function ServiceRequestWorkflow() {
             </div>
 
             {/* Optional Secondary Service */}
+            {selectedService.suitableProjects.length > 0 && (
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
+                <h3 className="font-semibold">{isAr ? "أعمال مرتبطة بهذه الخدمة" : "Related work"}</h3>
+                <ul className="space-y-2">
+                  {selectedService.suitableProjects.map((item) => {
+                    const project = featuredProjects.find((entry) => entry.id === item.id);
+                    return project ? <li key={project.id}><Link href={`/projects/${project.id}`} className="text-sky-700 dark:text-sky-300 underline underline-offset-4">{isAr ? project.ar.title : project.title}</Link></li> : null;
+                  })}
+                </ul>
+                {selectedService.evidenceNote && <p className="text-slate-600 dark:text-slate-300">{isAr ? selectedService.evidenceNoteAr : selectedService.evidenceNote}</p>}
+              </div>
+            )}
+
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
               <label htmlFor={fieldId("secondaryService")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                 {isAr ? "خدمة ثانوية إضافية (اختياري)" : "Secondary Service (Optional Add-on)"}
@@ -774,7 +859,7 @@ export function ServiceRequestWorkflow() {
               <p id={fieldId("platforms-label")} className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
                 {isAr ? "المنصات المطلوبة" : "Required Target Platforms"}
               </p>
-              <div role="group" aria-labelledby={fieldId("platforms-label")} className="flex flex-wrap gap-2">
+              <div id={fieldId("platforms")} tabIndex={-1} role="group" aria-labelledby={fieldId("platforms-label")} aria-describedby={errors.platforms ? fieldId("platforms-error") : undefined} className="flex flex-wrap gap-2">
                 {projectPlatforms.map((p) => {
                   const isChecked = formData.platforms.includes(p.id);
                   return (
@@ -793,6 +878,8 @@ export function ServiceRequestWorkflow() {
                 })}
               </div>
             </div>
+
+            {errors.platforms && <p id={fieldId("platforms-error")} role="alert" className="text-xs text-rose-500">{errors.platforms}</p>}
 
             {/* Preferred Technologies & Reference URL */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -863,13 +950,14 @@ export function ServiceRequestWorkflow() {
                             <option value="">{q.placeholder}</option>
                             {q.options.map((opt) => (
                               <option key={opt} value={opt}>
-                                {opt}
+                                {opt === "I need a recommendation" && isAr ? "أحتاج إلى توصية" : opt}
                               </option>
                             ))}
                           </select>
                         ) : q.type === "textarea" ? (
                           <textarea
                             {...fieldProps(`ctx_${q.id}`)}
+                            maxLength={1000}
                             aria-required={q.required}
                             rows={2}
                             placeholder={q.placeholder}
@@ -880,6 +968,7 @@ export function ServiceRequestWorkflow() {
                         ) : (
                           <input
                             {...fieldProps(`ctx_${q.id}`)}
+                            maxLength={1000}
                             aria-required={q.required}
                             type="text"
                             placeholder={q.placeholder}
@@ -955,6 +1044,8 @@ export function ServiceRequestWorkflow() {
                 <input
                   {...fieldProps("startDate")}
                   type="date"
+                  min="1900-01-01"
+                  max="2100-12-31"
                   value={formData.startDate}
                   onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -968,6 +1059,8 @@ export function ServiceRequestWorkflow() {
                 <input
                   {...fieldProps("targetDeadline")}
                   type="date"
+                  min={formData.startDate || "1900-01-01"}
+                  max="2100-12-31"
                   value={formData.targetDeadline}
                   onChange={(e) => setFormData({ ...formData, targetDeadline: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"

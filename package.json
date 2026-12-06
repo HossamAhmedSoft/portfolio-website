@@ -7,7 +7,10 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "npx -y tsx scripts/test-service-system.ts"
+    "type-check": "tsc --noEmit",
+    "test": "npm run test:controls && npm run test:drafts",
+    "test:controls": "node --test scripts/test-controls.mjs",
+    "test:drafts": "tsc --module commonjs --target es2022 --esModuleInterop --skipLibCheck --outDir .next/test-drafts src/lib/serviceRequestDraft.test.ts && node --test .next/test-drafts/lib/serviceRequestDraft.test.js"
   },
   "dependencies": {
     "next": "16.4.0",
