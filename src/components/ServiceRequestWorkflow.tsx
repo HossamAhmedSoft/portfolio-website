@@ -1224,7 +1224,7 @@ export function ServiceRequestWorkflow() {
                   {isAr ? (
                     <>
                       أوافق على معالجة البيانات المقدمة لغرض دراسة متطلبات المشروع والتواصل بخصوص هذا الطلب وفقاً لـ{" "}
-                      <Link href="/privacy" target="_blank" className="text-sky-500 hover:underline">
+                      <Link href="/privacy" target="_blank" className="text-sky-500 underline underline-offset-2">
                         إشعار الخصوصية
                       </Link>
                       .
@@ -1232,7 +1232,7 @@ export function ServiceRequestWorkflow() {
                   ) : (
                     <>
                       I consent to the collection and processing of my project specifications and contact details solely for evaluating and replying to this request in accordance with the{" "}
-                      <Link href="/privacy" target="_blank" className="text-sky-500 hover:underline">
+                      <Link href="/privacy" target="_blank" className="text-sky-500 underline underline-offset-2">
                         Privacy Notice
                       </Link>
                       .
@@ -1285,8 +1285,8 @@ export function ServiceRequestWorkflow() {
               <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
               <span>
                 {isAr
-                  ? "سيتم تسجيل طلبك وتوليد رقم مرجعي رسمي مع الرد التقني خلال 24 ساعة عمل."
-                  : "Upon submission, a unique reference code will be generated and logged. Technical review guaranteed within 24 business hours."}
+                  ? "بعد استلام الطلب بنجاح، ستحصل على رقم مرجعي لمتابعته. احتفظ به مع البريد الإلكتروني المستخدم."
+                  : "Once your request is received, you will get a tracking reference. Keep it with the email address used for this request."}
               </span>
             </div>
           </div>
@@ -1309,8 +1309,9 @@ export function ServiceRequestWorkflow() {
 
           {currentStep < 6 ? (
             <Button
+              key="next-step"
               type="button"
-              onClick={handleNext}
+              onClick={(event) => { event.preventDefault(); handleNext(); }}
               variant="primary"
             >
               <span>{returnToReview ? (isAr ? "حفظ والعودة للمراجعة" : "Save & return to review") : (isAr ? "التالي" : "Next Step")}</span>
@@ -1318,7 +1319,8 @@ export function ServiceRequestWorkflow() {
             </Button>
           ) : (
             <Button
-                type="submit"
+              key="submit-request"
+              type="submit"
               loading={isSubmitting}
               disabled={Boolean(uncertainSubmission)}
               variant="primary"
