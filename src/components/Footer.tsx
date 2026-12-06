@@ -13,6 +13,7 @@ import {
 import { GithubIcon } from "./icons/GithubIcon";
 import { WhatsAppIcon } from "./icons/WhatsAppIcon";
 import { useLanguage } from "./LanguageProvider";
+import { Button, buttonClassName } from "./ui/Button";
 
 export function Footer() {
   const { t, isAr } = useLanguage();
@@ -29,7 +30,7 @@ export function Footer() {
             <p>{isAr ? "نبدأ بخطوة" : "LET’S START A CONVERSATION"}</p>
             <h2>{isAr ? "عندك مشروع في بالك؟" : "What do you want to build?"}</h2>
           </div>
-          <Link href="/contact" className="obs-primary-link inline-flex items-center justify-center gap-3 px-6 py-4 text-sm font-semibold">
+          <Link href="/contact" className={buttonClassName({ variant: "primary" })}>
             <span>{t.nav.contact}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
@@ -86,7 +87,7 @@ export function Footer() {
                 href="https://wa.me/201286677999"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors border border-emerald-200 dark:border-emerald-800/80"
+                className={buttonClassName({ size: "icon" })}
                 aria-label="Chat on WhatsApp (+201286677999)"
                 title="WhatsApp (+201286677999)"
               >
@@ -94,7 +95,7 @@ export function Footer() {
               </a>
               <a
                 href="tel:+201286677999"
-                className="p-2 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors border border-sky-200 dark:border-sky-800/80"
+                className={buttonClassName({ size: "icon" })}
                 aria-label="Call 01286677999"
                 title="Call (01286677999)"
               >
@@ -104,26 +105,26 @@ export function Footer() {
                 href="https://github.com/HossamAhmedSoft"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-500 dark:hover:text-sky-400 transition-colors"
+                className={buttonClassName({ size: "icon" })}
                 aria-label="GitHub Profile"
               >
                 <GithubIcon className="w-4 h-4" />
               </a>
               <a
                 href="mailto:Kabtinhosa@yahoo.com"
-                className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-500 dark:hover:text-sky-400 transition-colors"
+                className={buttonClassName({ size: "icon" })}
                 aria-label="Send Email"
               >
                 <Mail className="w-4 h-4" />
               </a>
-              <button
+              <Button
                 type="button"
                 onClick={scrollToTop}
-                className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-500 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                size="icon"
                 aria-label="Scroll to top"
               >
                 <ArrowUp className="w-4 h-4" />
-              </button>
+              </Button>
             </div>
             <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
               {isAr ? "القاهرة، مصر · جامعة ICT NCTU · 01286677999" : "Cairo, Egypt · ICT NCTU · 01286677999"}

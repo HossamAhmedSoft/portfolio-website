@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useRef } from "react";
+import { Button, buttonClassName } from "./ui/Button";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import Image from "next/image";
 import { Project } from "@/data/projects";
@@ -85,13 +86,14 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </p>
           </div>
 
-          <button
+          <Button
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+            variant="ghost"
+            size="icon"
           >
             <X className="w-5 h-5" />
-          </button>
+          </Button>
         </div>
 
         {/* Modal Body (Scrollable) */}
@@ -241,7 +243,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             Repository: {project.githubUrl.split("/").slice(-2).join("/")}
           </span>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
             {project.isPrivateRepo ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -252,19 +254,19 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 href={project.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors"
+                className={buttonClassName({ variant: "primary", size: "compact" })}
               >
                 <GithubIcon className="w-4 h-4 shrink-0" />
                 <span>{isAr ? "عرض المستودع على GitHub" : "View Repository on GitHub"}</span>
               </a>
             )}
 
-            <button
+            <Button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              size="compact"
             >
               {isAr ? "إغلاق" : "Close"}
-            </button>
+            </Button>
           </div>
         </div>
 

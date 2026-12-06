@@ -4,14 +4,14 @@ import React from "react";
 import Link from "next/link";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
-import { ChevronRight, ShieldCheck, Lock } from "lucide-react";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 
 export default function PrivacyPage() {
   return (
     <div className="obs-site min-h-screen flex flex-col bg-white dark:bg-[#080B11] text-slate-900 dark:text-white transition-colors duration-200">
       <SiteNavigation />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Breadcrumb Header */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
               Privacy Notice &amp; Data Processing Terms
             </h1>
-            <p className="text-xs font-mono text-slate-400">
+            <p className="obs-muted text-xs font-mono">
               Last Updated: October 2026
             </p>
           </div>

@@ -27,6 +27,8 @@ import { useTheme } from "./ThemeProvider";
 import { useLanguage } from "./LanguageProvider";
 import { GithubIcon } from "./icons/GithubIcon";
 import { WhatsAppIcon } from "./icons/WhatsAppIcon";
+import { useClipboard } from "@/hooks/useClipboard";
+import { Button } from "./ui/Button";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -46,7 +48,7 @@ interface CommandAction {
 export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [copyFeedback, setCopyFeedback] = useState("");
+  const clipboard = useClipboard();
   const { theme, toggleTheme } = useTheme();
   const { t, isAr } = useLanguage();
   const router = useRouter();
@@ -59,18 +61,24 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
   const goToSection = (id: string) => {
     onClose();
     const section = document.getElementById(id);
-    if (section) section.scrollIntoView({ block: "start" });
-    else router.push(`/#${id}`);
+    if (section) requestAnimationFrame(() => {
+      if (!section.isConnected) return;
+      const hadTabIndex = section.hasAttribute("tabindex");
+      if (!hadTabIndex) {
+        section.tabIndex = -1;
+        section.addEventListener("blur", () => section.removeAttribute("tabindex"), { once: true });
+      }
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    });
+    else router.push(`${["ai-engineering", "skills", "experience", "certifications", "education"].includes(id) ? "/about" : "/"}#${id}`);
   };
 
-  const copyValue = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopyFeedback(isAr ? "تم النسخ للحافظة." : "Copied to clipboard.");
-    } catch {
-      setCopyFeedback(isAr ? `تعذر النسخ. انسخ يدويًا: ${value}` : `Copy unavailable. Copy manually: ${value}`);
-    }
-  };
+  const copyFeedback = clipboard.status === "copied"
+    ? (isAr ? "تم النسخ للحافظة." : "Copied to clipboard.")
+    : clipboard.status === "error"
+    ? (isAr ? `تعذر النسخ. انسخ يدويًا: ${clipboard.value}` : `Copy unavailable. Copy manually: ${clipboard.value}`)
+    : "";
 
   const actions: CommandAction[] = [
     {
@@ -112,7 +120,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       run: () => {
         onClose();
         if (window.location.pathname === "/") {
-          document.querySelector("#projects")?.scrollIntoView({ block: "start" });
+          goToSection("projects");
         } else {
           router.push("/projects");
         }
@@ -189,7 +197,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       shortcut: "CV",
       run: () => {
         onClose();
-        onOpenCV();
+        requestAnimationFrame(onOpenCV);
       }
     },
     {
@@ -220,7 +228,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.actionsGroup,
       icon: Copy,
       run: () => {
-        void copyValue("01286677999");
+        void clipboard.copy("01286677999");
       }
     },
     {
@@ -240,7 +248,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
       category: t.commandPalette.actionsGroup,
       icon: Copy,
       run: () => {
-        void copyValue("Kabtinhosa@yahoo.com");
+        void clipboard.copy("Kabtinhosa@yahoo.com");
       }
     },
     {
@@ -306,25 +314,30 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
             onChange={(e) => { setQuery(e.target.value); setSelectedIndex(0); }}
             onKeyDown={handleSearchKeyDown}
             aria-label={t.commandPalette.placeholder}
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
             aria-controls={resultsId}
+            aria-activedescendant={filteredActions[selectedIndex] ? `${resultsId}-${filteredActions[selectedIndex].id}` : undefined}
             placeholder={t.commandPalette.placeholder}
             className="min-w-0 flex-1 bg-transparent text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
           />
           <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-200 dark:bg-slate-800 rounded">
             ESC
           </kbd>
-          <button 
+          <Button
             type="button"
             aria-label={isAr ? "إغلاق البحث السريع" : "Close quick launcher"}
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded"
+            variant="ghost"
+            size="icon"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Results List */}
-        <div ref={resultsRef} id={resultsId} className="min-h-0 max-h-80 overflow-y-auto p-2 space-y-1">
+        <div ref={resultsRef} id={resultsId} role="listbox" aria-label={t.nav.quickLauncher} className="min-h-0 max-h-80 overflow-y-auto p-2 space-y-1">
           {filteredActions.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.commandPalette.noResults} &ldquo;{query}&rdquo;
@@ -337,7 +350,12 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
                 <button
                   key={action.id}
                   type="button"
+                  id={`${resultsId}-${action.id}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  tabIndex={-1}
                   data-selected={isSelected}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={action.run}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onFocus={() => setSelectedIndex(idx)}
@@ -354,7 +372,7 @@ export function CommandPalette({ isOpen, onClose, onOpenCV }: CommandPaletteProp
 
                   <span className="obs-command-meta flex items-center gap-2 shrink-0">
                     {action.shortcut && (
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                      <span data-shortcut className={`px-2 py-0.5 rounded text-[10px] font-mono ${
                         isSelected 
                           ? "bg-slate-950/20 text-slate-950" 
                           : "bg-slate-100 dark:bg-slate-800 text-slate-400"

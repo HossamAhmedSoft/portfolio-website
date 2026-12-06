@@ -6,8 +6,8 @@ import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
+import { buttonClassName } from "@/components/ui/Button";
 import { featuredProjects, selectedProjectCount } from "@/data/projects";
-import { projectExplanations } from "@/data/plain-language";
 import { ChevronRight, Code } from "lucide-react";
 
 const pageUrl = "https://hossamahmedwebsite.vercel.app/projects";
@@ -53,7 +53,7 @@ export default function ProjectsPage() {
 
       <SiteNavigation />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Breadcrumb Header */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -82,35 +82,20 @@ export default function ProjectsPage() {
         </div>
 
         {/* Interactive Filterable Projects Showcase */}
-        <ProjectsShowcase />
+        <ProjectsShowcase isStandalonePage />
 
-        {/* Quick Links to Dedicated Case Studies */}
-        <section className="py-16 bg-slate-50 dark:bg-[#0B0F19]/60 border-t border-slate-200 dark:border-slate-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">
-              Open a Project
+        <section className="py-10 sm:py-12 border-t border-slate-200 dark:border-slate-800">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 text-center">
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Have a Project in Mind?
             </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {featuredProjects.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/projects/${p.id}`}
-                  className="p-4 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 hover:border-sky-500/60 transition-colors group block"
-                >
-                  <span className="text-[11px] font-mono text-sky-500 block mb-1">
-                    {p.category}
-                  </span>
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-sky-500 transition-colors line-clamp-2">
-                    {projectExplanations[p.id]?.en.title ?? p.title}
-                  </h3>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    <span>Explore Project</span>
-                    <ChevronRight className="w-3 h-3 text-sky-500" />
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
+              Tell me what you want to build and who will use it.
+            </p>
+            <Link href="/contact" className={buttonClassName({ variant: "primary" })}>
+              <span>Discuss Your Project</span>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
           </div>
         </section>
       </main>

@@ -3,9 +3,8 @@
 import React, { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { featuredProjects, selectedProjectCount, Project } from "@/data/projects";
+import { featuredProjects, selectedProjectCount } from "@/data/projects";
 import { projectExplanations } from "@/data/plain-language";
-import { ProjectModal } from "./ProjectModal";
 import { 
   ExternalLink, 
   ArrowUpRight, 
@@ -18,13 +17,13 @@ import {
 } from "lucide-react";
 import { GithubIcon } from "./icons/GithubIcon";
 import { useLanguage } from "./LanguageProvider";
+import { Button, buttonClassName } from "./ui/Button";
 
-export function ProjectsShowcase() {
+export function ProjectsShowcase({ isStandalonePage = false }: { isStandalonePage?: boolean }) {
   const { t, isAr } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedOnly, setSelectedOnly] = useState(false);
-  const [activeModalProject, setActiveModalProject] = useState<Project | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const categories = [
@@ -51,7 +50,8 @@ export function ProjectsShowcase() {
     return status;
   };
 
-  const filteredProjects = featuredProjects.filter((p) => {
+  const collection = isStandalonePage ? featuredProjects : featuredProjects.filter((project) => project.highlight).slice(0, 3);
+  const filteredProjects = collection.filter((p) => {
     if (selectedOnly && !p.highlight) return false;
     const matchesCategory = selectedCategory === "All" || p.category === selectedCategory;
     const q = searchQuery.toLowerCase().trim();
@@ -81,54 +81,50 @@ export function ProjectsShowcase() {
   };
 
   return (
-    <section id="projects" className="obs-projects py-20 bg-white dark:bg-[#080B11] text-start">
+    <section id="projects" aria-label={isAr ? "المشاريع" : "Projects"} className={`obs-projects py-20 bg-white dark:bg-[#080B11] text-start ${isStandalonePage ? "obs-section--standalone" : ""}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="obs-section-heading flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+        {!isStandalonePage && <div className="obs-section-heading flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800 mb-3">
               <Code className="w-3.5 h-3.5 text-sky-500" />
               <span>{t.projects.badge}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {t.projects.title}
+              {isAr ? "أعمال مختارة، وتفاصيل ورا كل مشروع" : "Selected work. The thinking behind it."}
             </h2>
             <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-2">
-              {t.projects.subtitle}
+              {isAr ? "ثلاثة مشاريع توضح الفكرة، ودوري، وطريقة التنفيذ. كل مشروع له دراسة كاملة." : "Three projects, from the problem to my contribution and implementation. Explore the full story behind each one."}
             </p>
           </div>
 
-          {/* Results Badge */}
-          <div className="font-mono text-xs text-slate-600 dark:text-slate-400 shrink-0" aria-live="polite" aria-atomic="true">
-            {t.projects.showing} <strong className="text-sky-600 dark:text-sky-400 font-bold">{filteredProjects.length}</strong> {t.projects.of} {featuredProjects.length} {t.projects.projectsText}
-          </div>
-        </div>
+          <Link href="/projects" className={buttonClassName({ size: "compact" })}>
+            {isAr ? "كل المشاريع" : "All projects"}<ArrowUpRight className="w-4 h-4" />
+          </Link>
+        </div>}
 
         {/* Search & Filter Control Bar */}
-        <div className="obs-project-controls p-4 rounded bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 mb-10 space-y-4">
+        {isStandalonePage && <div className="obs-project-controls p-4 rounded bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 mb-10 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="group" aria-label={isAr ? "مجموعة المشاريع" : "Project collection"}>
               {[false, true].map((onlySelected) => (
-                <button
+                <Button
                   key={String(onlySelected)}
                   type="button"
                   aria-pressed={selectedOnly === onlySelected}
                   onClick={() => setSelectedOnly(onlySelected)}
-                  className={`px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 ${
-                    selectedOnly === onlySelected
-                      ? "bg-sky-500 text-white"
-                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-                  }`}
+                  variant="filter"
+                  size="compact"
                 >
                   {onlySelected
                     ? `${isAr ? "المشاريع المختارة" : "Selected work"} (${selectedProjectCount})`
                     : `${isAr ? "كل المشاريع" : "All projects"} (${featuredProjects.length})`}
-                </button>
+                </Button>
               ))}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              {isAr ? "الفكرة ودوري فيها أولًا، والتفاصيل التقنية متاحة تحت كل مشروع." : "Start with the idea and my role. Open the technical details to learn more."}
+            <p className="obs-muted text-xs leading-relaxed">
+              {isAr ? "ابدأ بالفكرة ودوري فيها، وافتح دراسة المشروع للتفاصيل." : "Start with the idea and my role. Open a case study for the full story."}
             </p>
           </div>
           
@@ -145,14 +141,16 @@ export function ProjectsShowcase() {
               className="w-full ps-10 pe-14 py-2.5 rounded-xl text-base bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
             {searchQuery && (
-              <button 
+              <Button
                 type="button"
                 onClick={() => { setSearchQuery(""); searchRef.current?.focus(); }}
                 aria-label="Clear search input"
-                className="absolute end-0.5 top-1/2 -translate-y-1/2 min-w-11 min-h-11 inline-flex items-center justify-center text-slate-500 hover:text-slate-700 dark:hover:text-white rounded cursor-pointer"
+                variant="ghost"
+                size="icon"
+                className="obs-search-clear"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -163,23 +161,23 @@ export function ProjectsShowcase() {
               <span>{t.projects.categoryLabel}</span>
             </div>
             {categories.map((cat) => (
-              <button
+              <Button
                 key={cat.key}
                 type="button"
                 onClick={() => setSelectedCategory(cat.key)}
                 aria-pressed={selectedCategory === cat.key}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  selectedCategory === cat.key
-                    ? "bg-sky-500 text-white shadow-sm shadow-sky-500/25"
-                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60"
-                }`}
+                variant="filter"
+                size="compact"
               >
                 {cat.label}
-              </button>
+              </Button>
             ))}
           </div>
 
-        </div>
+          <p className="obs-muted text-sm" role="status" aria-atomic="true">
+            {t.projects.showing} <strong>{filteredProjects.length}</strong> {t.projects.of} {featuredProjects.length} {t.projects.projectsText}
+          </p>
+        </div>}
 
         {/* Project Cards Grid */}
         {filteredProjects.length === 0 ? (
@@ -193,13 +191,13 @@ export function ProjectsShowcase() {
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               {t.projects.noResultsText}
             </p>
-            <button
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-white hover:bg-sky-600 transition-colors"
+            <Button
+                onClick={handleResetFilters}
+              variant="primary"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{t.projects.resetButton}</span>
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="obs-project-grid grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -274,7 +272,7 @@ export function ProjectsShowcase() {
                         </p>
                       </div>
 
-                      <details className="obs-disclosure">
+                      {isStandalonePage && <details className="obs-disclosure">
                         <summary>{isAr ? "التفاصيل التقنية" : "Technical details"}<span className="sr-only"> — {explanation?.title ?? pData.title}</span></summary>
                         <div className="obs-disclosure-content space-y-4">
                           <p className="text-sm font-semibold">{pData.title}</p>
@@ -312,18 +310,18 @@ export function ProjectsShowcase() {
                         ))}
                       </div>
                         </div>
-                      </details>
+                      </details>}
                     </div>
 
                     {/* Card Bottom Actions */}
-                    <div className="pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        onClick={() => setActiveModalProject(project)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
+                    <div className="obs-project-actions pt-4 border-t border-slate-200/60 dark:border-slate-800/60">
+                      <Link
+                        href={`/projects/${project.id}`}
+                        className={buttonClassName({ variant: "primary", size: "compact" })}
                       >
                         <span>{t.projects.deepCaseStudy}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+                      </Link>
 
                       <div className="flex flex-wrap items-center gap-3">
                         {project.githubUrl && (
@@ -341,7 +339,7 @@ export function ProjectsShowcase() {
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`View ${project.title} on GitHub`}
-                              className="gap-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                              className={buttonClassName({ variant: "ghost", size: "compact" })}
                             >
                                <GithubIcon className="w-4 h-4" />
                                <span>GitHub</span>
@@ -354,7 +352,7 @@ export function ProjectsShowcase() {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Open demo for ${project.title}`}
-                            className="gap-1.5 rounded-lg text-xs font-medium text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-white transition-colors"
+                              className={buttonClassName({ variant: "ghost", size: "compact" })}
                           >
                              <ExternalLink className="w-4 h-4" />
                              <span>{isAr ? "العرض المباشر" : "Live demo"}</span>
@@ -372,11 +370,6 @@ export function ProjectsShowcase() {
 
       </div>
 
-      {/* Case Study Deep-Dive Modal */}
-      <ProjectModal
-        project={activeModalProject}
-        onClose={() => setActiveModalProject(null)}
-      />
     </section>
   );
 }

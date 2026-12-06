@@ -2,19 +2,15 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { buttonClassName } from "./ui/Button";
 import { 
-  Cpu, 
-  Flame, 
-  Radio, 
-  MonitorPlay, 
   CheckCircle2, 
   AlertTriangle, 
   Layers, 
-  ExternalLink,
+  ArrowUpRight,
   Code,
-  ShieldCheck,
-  Zap,
-  Activity
+  Zap
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 import { projectExplanations } from "@/data/plain-language";
@@ -101,20 +97,23 @@ export function FireBotCaseStudy() {
             </p>
           </div>
 
-          <a
-            href="https://github.com/HossamAhmedSoft/arduino-robotics-and-embedded-systems"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-800 dark:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-500 shadow-sm transition-all shrink-0"
+          <Link
+            href="/projects/troy-firebot"
+            className={buttonClassName({ variant: "primary" })}
           >
-            <span>{isAr ? "شوف كود المشروع" : "View Project Code"}</span>
-            <ExternalLink className="w-4 h-4 text-sky-500" />
-          </a>
+            <span>{isAr ? "دراسة المشروع" : "View case study"}</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
         </div>
 
-        <div className="space-y-3 mb-8 max-w-3xl text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
-          <p><strong>{isAr ? "دوري: " : "My role: "}</strong>{explanation.contribution}</p>
-          <p>{isAr ? "ده نموذج للتجربة والتعلّم، مش نظام إطفاء صناعي جاهز للاستخدام." : "This is a prototype for experimentation and learning, not a deployed industrial firefighting system."}</p>
+        <div className="grid md:grid-cols-2 items-center gap-6 sm:gap-10 mb-8">
+          <Link href="/projects/troy-firebot" className="relative block aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950" aria-label={isAr ? "دراسة مشروع تروي فايربوت" : "Explore the Troy FireBot case study"}>
+            <Image src="/projects/firebot/04-control-room.png" alt={isAr ? "واجهة التحكم ومؤشرات روبوت تروي فايربوت" : "Troy FireBot control room with sensor telemetry and motor controls"} fill sizes="(max-width: 767px) 90vw, 45vw" className="object-cover object-top" />
+          </Link>
+          <div className="space-y-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            <p><strong>{isAr ? "دوري: " : "My role: "}</strong>{explanation.contribution}</p>
+            <p className="text-sm">{isAr ? "ده نموذج للتجربة والتعلّم، مش نظام إطفاء صناعي جاهز للاستخدام." : "A prototype for experimentation and learning. It is not a deployed industrial firefighting system."}</p>
+          </div>
         </div>
         <details className="obs-disclosure">
           <summary>{isAr ? "الصور والمكونات والكود وطريقة التنفيذ" : "Photos, components, code & implementation"}</summary>
@@ -143,7 +142,7 @@ export function FireBotCaseStudy() {
               <div className="obs-firebot-image relative">
                 <Image
                   src={selectedImage}
-                  alt="Troy FireBot System Visualization"
+                  alt={galleryImages.find(img => img.src === selectedImage)?.title || "Troy FireBot system visualization"}
                   fill
                   sizes="(max-width: 1024px) 100vw, 58vw"
                   loading="lazy"
@@ -151,8 +150,8 @@ export function FireBotCaseStudy() {
                 />
               </div>
               <div className="obs-firebot-caption relative bg-slate-950 p-4 text-white z-10">
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/80 text-white mx-2">
-                  {isAr ? "معاينة حية" : "Live Capture"}
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-600 text-white mx-2">
+                  {isAr ? "لقطة للواجهة" : "Interface capture"}
                 </span>
                 <span className="text-sm font-medium">
                   {galleryImages.find(img => img.src === selectedImage)?.caption}

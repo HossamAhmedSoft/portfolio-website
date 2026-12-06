@@ -3,6 +3,8 @@
 import React, { useState, useRef } from "react";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
 import Image from "next/image";
+import Link from "next/link";
+import { buttonClassName } from "./ui/Button";
 import { communityExperiences, CommunityGraphic } from "@/data/experience";
 import { 
   Users, 
@@ -22,12 +24,29 @@ import {
 import { GithubIcon } from "./icons/GithubIcon";
 import { useLanguage } from "./LanguageProvider";
 
-export function ExperienceSection() {
+export function ExperienceSection({ compact = false }: { compact?: boolean }) {
   const { t, isAr } = useLanguage();
   const exp = communityExperiences[0]; // GDG NCTU HR Experience
   const [activeModalGraphic, setActiveModalGraphic] = useState<CommunityGraphic | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalAccessibility(Boolean(activeModalGraphic), () => setActiveModalGraphic(null), dialogRef);
+
+  if (compact) {
+    return (
+      <section id="experience" className="obs-section border-t border-slate-200 dark:border-slate-800 text-start">
+        <div className="max-w-7xl mx-auto">
+          <div className="obs-card p-6 sm:p-8 grid md:grid-cols-[1fr_auto] items-center gap-6">
+            <div className="space-y-3">
+              <p className="obs-muted text-sm flex items-center gap-2"><Users className="w-4 h-4" />GDG on Campus NCTU · {exp.duration}</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold">{isAr ? "خبرة في تنسيق الفرق والعمل المجتمعي" : "Working with people, as well as code."}</h2>
+              <p className="text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">{isAr ? "خبرة في الموارد البشرية وتنسيق الفرق في مجتمع مطوري جوجل بجامعة NCTU، بجانب بناء منصة لتنظيم عمليات المجتمع." : "HR and team coordination experience at GDG NCTU, alongside building a platform to organize community operations."}</p>
+            </div>
+            <Link href="/about#experience" className={buttonClassName()}>{isAr ? "التجربة والتوثيق" : "Experience & evidence"}</Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="experience" className="obs-section py-20 bg-slate-50/60 dark:bg-[#0A0E17]/60 border-t border-slate-200 dark:border-slate-800 transition-colors text-start">

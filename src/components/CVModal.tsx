@@ -13,6 +13,7 @@ import { GithubIcon } from "./icons/GithubIcon";
 import { WhatsAppIcon } from "./icons/WhatsAppIcon";
 
 import { useLanguage } from "./LanguageProvider";
+import { Button } from "./ui/Button";
 
 interface CVModalProps {
   isOpen: boolean;
@@ -53,21 +54,22 @@ export function CVModal({ isOpen, onClose }: CVModalProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              size="compact"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{isAr ? "طباعة / حفظ PDF" : "Print / Save PDF"}</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={onClose}
               aria-label="Close CV modal"
-              className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              variant="ghost"
+              size="icon"
             >
               <X className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
         </div>
 

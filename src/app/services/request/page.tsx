@@ -42,7 +42,7 @@ export default function ServiceRequestPage() {
 
       <SiteNavigation />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Breadcrumb Header */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -60,15 +60,15 @@ export default function ServiceRequestPage() {
         <div className="pt-10 pb-4 text-center max-w-3xl mx-auto px-4 space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
             <FileText className="w-3.5 h-3.5 text-sky-500" />
-            <span>Structured Project Intake Workflow</span>
+            <span>Start a Project</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Request a Software Development Service
+            Tell Me What You Want to Build
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
-            Fill in the details below to define your project scope, technical expectations, and timeline. You will receive an official request tracking reference and a response within 24 business hours.
+            Share your idea, the help you need, and your timeline. Review everything before sending, then use your tracking reference to follow the request.
           </p>
         </div>
 

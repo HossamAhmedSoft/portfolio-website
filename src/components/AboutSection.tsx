@@ -2,19 +2,15 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { buttonClassName } from "./ui/Button";
 import { 
-  User, 
-  Terminal, 
-  Cpu, 
-  CheckCircle2, 
-  Code, 
-  Layers, 
   ShieldCheck,
   Compass
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 
-export function AboutSection() {
+export function AboutSection({ compact = false }: { compact?: boolean }) {
   const { t, isAr } = useLanguage();
 
   const engineeringPrinciples = [
@@ -68,14 +64,15 @@ export function AboutSection() {
               <p>{isAr
                 ? "ببدأ بفهم المطلوب، وبقسمه لخطوات، وبراجع النتيجة وأختبرها. هنا هتلاقي أمثلة على شغلي ودوري في كل مشروع."
                 : "I start by understanding the task, break it into steps, then review and check the result. Here you can explore my work and my role in each project."}</p>
-              <details className="obs-disclosure">
+              {!compact && <details className="obs-disclosure">
                 <summary>{isAr ? "تفاصيل أكتر عن طريقتي في البرمجة" : "More about my approach to development"}</summary>
                 <div className="obs-disclosure-content space-y-4">
               <p>{t.about.p1}</p>
               <p>{t.about.p2}</p>
               <p>{t.about.p3}</p>
                 </div>
-              </details>
+              </details>}
+              {compact && <Link href="/about" className={buttonClassName()}>{isAr ? "خبرتي ومهاراتي وشهاداتي" : "My background, skills & credentials"}</Link>}
             </div>
           </div>
 
@@ -123,7 +120,7 @@ export function AboutSection() {
               </div>
             </div>
 
-            <div className="obs-card obs-about-principles p-6 rounded-2xl bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-5">
+            {!compact && <div className="obs-card obs-about-principles p-6 rounded-2xl bg-slate-50 dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-5">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-sky-500" />
                 <span>{isAr ? "المبادئ الهندسية الأساسية" : "Core Engineering Principles"}</span>
@@ -153,7 +150,7 @@ export function AboutSection() {
               <div className="pt-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                 {isAr ? "📍 القاهرة، مصر · متاح للعمل عن بُعد وحضورياً محلياً وعالمياً" : "📍 Based in Cairo, Egypt · Open to Global Remote & On-Site Roles"}
               </div>
-            </div>
+            </div>}
           </div>
 
         </div>

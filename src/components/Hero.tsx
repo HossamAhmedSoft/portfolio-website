@@ -21,6 +21,7 @@ import { GithubIcon } from "./icons/GithubIcon";
 import { WhatsAppIcon } from "./icons/WhatsAppIcon";
 import { useLanguage } from "./LanguageProvider";
 import { ObsidianSculpture } from "./ObsidianSculpture";
+import { Button, buttonClassName } from "./ui/Button";
 
 interface HeroProps {
   onOpenCV: () => void;
@@ -94,19 +95,18 @@ export function Hero({ onOpenCV }: HeroProps) {
             <div className="obs-hero-actions flex flex-wrap items-center gap-3 pt-2">
               <a
                 href="#projects"
-                className="obs-primary-link inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sky-400"
+                className={buttonClassName({ variant: "primary" })}
               >
                 <span>{t.hero.viewProjects}</span>
                 <ArrowIcon className="w-4 h-4" />
               </a>
 
-              <button
+              <Button
                 onClick={onOpenCV}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 border border-slate-200 dark:border-slate-700 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 <FileText className="w-4 h-4 text-sky-500" />
                 <span>{t.hero.viewCV}</span>
-              </button>
+              </Button>
             </div>
 
             <div className="obs-hero-contact flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -114,7 +114,7 @@ export function Hero({ onOpenCV }: HeroProps) {
                 href="https://wa.me/201286677999"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl text-sm font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shadow-sm"
+                className={buttonClassName({ variant: "ghost", size: "compact" })}
                 aria-label="Chat on WhatsApp (+201286677999)"
                 title="Chat on WhatsApp (+201286677999)"
               >
@@ -124,7 +124,7 @@ export function Hero({ onOpenCV }: HeroProps) {
 
               <a
                 href="tel:+201286677999"
-                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700 transition-all"
+                className={buttonClassName({ variant: "ghost", size: "compact" })}
                 aria-label="Call 01286677999"
                 title="Call 01286677999"
               >
@@ -136,7 +136,7 @@ export function Hero({ onOpenCV }: HeroProps) {
                 href="https://github.com/HossamAhmedSoft"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:border-slate-800 transition-all"
+                className={buttonClassName({ variant: "ghost", size: "compact" })}
                 aria-label="GitHub Profile"
               >
                 <GithubIcon className="w-5 h-5" />

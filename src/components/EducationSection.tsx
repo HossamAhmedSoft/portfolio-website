@@ -6,9 +6,7 @@ import {
   GraduationCap, 
   Calendar, 
   MapPin, 
-  CheckCircle2, 
-  Award,
-  Users
+  CheckCircle2
 } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
 
@@ -58,7 +56,7 @@ export function EducationSection() {
                   <span className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold border ${getTypeBadge(item.type)}`}>
                     {isAr ? (item.type === "University" ? "جامعة" : "أكاديمية") : item.type}
                   </span>
-                  <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
+                  <span className="obs-muted text-xs font-mono flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{isAr ? item.period.replace("Present", "حتى الآن").replace("—", "-") : item.period}</span>
                   </span>

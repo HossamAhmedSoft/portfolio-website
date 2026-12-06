@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { buttonClassName } from "@/components/ui/Button";
 import { ServicesSection } from "@/components/ServicesSection";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
@@ -11,8 +12,6 @@ import {
   ChevronRight, 
   HelpCircle, 
   Clock, 
-  ShieldCheck, 
-  CheckCircle2, 
   Send 
 } from "lucide-react";
 
@@ -80,7 +79,7 @@ export default function ServicesPage() {
 
       <SiteNavigation />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Breadcrumb Header */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -110,14 +109,14 @@ export default function ServicesPage() {
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link
               href="/services/request"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-lg shadow-sky-500/25 transition-all"
+              className={buttonClassName({ variant: "primary" })}
             >
               <span>Submit a Project Request</span>
               <Send className="w-4 h-4" />
             </Link>
             <Link
               href="/projects"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all"
+              className={buttonClassName()}
             >
               <span>Inspect Past Projects</span>
             </Link>
@@ -214,7 +213,7 @@ export default function ServicesPage() {
           <div className="mt-12 text-center">
             <Link
               href="/services/request"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-md shadow-sky-500/25 transition-all"
+              className={buttonClassName({ variant: "primary" })}
             >
               <span>Ready to start? Fill the Service Request Form</span>
               <ChevronRight className="w-4 h-4" />

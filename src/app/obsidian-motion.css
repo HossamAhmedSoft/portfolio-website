@@ -74,7 +74,7 @@
     transition: transform var(--obs-motion-settle) var(--obs-motion-ease);
   }
 
-  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button),
+  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):not(.obs-control),
   .obs-nav-brand > svg {
     transition: transform var(--obs-motion-settle) var(--obs-motion-ease),
       background-color var(--obs-motion-quick) ease,
@@ -82,7 +82,7 @@
       color var(--obs-motion-quick) ease;
   }
 
-  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):active {
+  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):not(.obs-control):active {
     transform: translateY(1px) scale(0.98);
     transition-duration: 100ms;
   }
@@ -145,7 +145,7 @@
 @media screen and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .obs-nav-brand:hover > svg { transform: rotate(-6deg); }
 
-  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):hover:not(:active) {
+  :is(.obs-hero-actions, .obs-nav-actions, .obs-footer-social) > :is(a, button):not(.obs-control):hover:not(:active) {
     transform: translateY(-2px);
   }
 

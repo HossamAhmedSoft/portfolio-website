@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useId } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BrandMark } from "./BrandMark";
 import { useTheme } from "./ThemeProvider";
 import { useLanguage } from "./LanguageProvider";
@@ -18,6 +19,7 @@ import {
 import { GithubIcon } from "./icons/GithubIcon";
 import { WhatsAppIcon } from "./icons/WhatsAppIcon";
 import { useModalAccessibility } from "@/hooks/useModalAccessibility";
+import { Button, buttonClassName } from "./ui/Button";
 
 interface NavbarProps {
   onOpenCV: () => void;
@@ -27,24 +29,29 @@ interface NavbarProps {
 export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
   const { theme, toggleTheme } = useTheme();
   const { t, isAr } = useLanguage();
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const moreRef = useRef<HTMLDetailsElement>(null);
   const drawerId = useId();
   useModalAccessibility(mobileMenuOpen, () => setMobileMenuOpen(false), navRef, menuButtonRef);
 
   const navLinks = [
-    { label: t.nav.overview, href: "/#hero" },
+    { label: t.nav.overview, href: "/" },
     { label: t.nav.services, href: "/services" },
     { label: t.nav.projects, href: "/projects" },
-    { label: t.nav.aiEngineering, href: "/#ai-engineering" },
-    { label: t.nav.skills, href: "/#skills" },
-    { label: t.nav.experience, href: "/#experience" },
+    { label: t.nav.aiEngineering, href: "/about#ai-engineering" },
+    { label: t.nav.skills, href: "/about#skills" },
+    { label: t.nav.experience, href: "/about#experience" },
     { label: t.nav.about, href: "/about" },
     { label: t.nav.contact, href: "/contact" },
   ];
   const primaryLinks = navLinks.filter((link) => ["/projects", "/services", "/about", "/contact"].includes(link.href));
   const moreLinks = navLinks.filter((link) => !primaryLinks.includes(link));
+  const isCurrentPage = (href: string) => !href.includes("#") && (
+    pathname === href || (["/projects", "/services"].includes(href) && pathname.startsWith(`${href}/`))
+  );
 
   // Close mobile menu if viewport resizes to desktop
   useEffect(() => {
@@ -57,23 +64,42 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>, href: string) => {
-    setMobileMenuOpen(false);
-    e.currentTarget.closest("details")?.removeAttribute("open");
-    if (href.startsWith("/#") && typeof window !== "undefined" && window.location.pathname === "/") {
-      e.preventDefault();
-      const hash = href.replace("/", "");
-      const element = document.querySelector(hash);
-      if (element) {
-        setTimeout(() => {
-          element.scrollIntoView({ block: "start" });
-        }, 10);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !moreRef.current?.contains(event.target) && moreRef.current) {
+        moreRef.current.open = false;
       }
-    }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && moreRef.current?.open) {
+        moreRef.current.open = false;
+        moreRef.current.querySelector("summary")?.focus();
+        event.preventDefault();
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  const handleNavClick = () => {
+    setMobileMenuOpen(false);
+    if (moreRef.current) moreRef.current.open = false;
+  };
+
+  const openOverlay = (open: () => void) => {
+    handleNavClick();
+    // Let the drawer release focus and inert backgrounds before the next dialog.
+    if (mobileMenuOpen) requestAnimationFrame(open);
+    else open();
   };
 
   return (
     <>
+      <a className="obs-skip-link" href="#main-content">{isAr ? "انتقل إلى المحتوى" : "Skip to content"}</a>
       <header ref={navRef} role={mobileMenuOpen ? "dialog" : undefined} aria-modal={mobileMenuOpen || undefined} aria-label={mobileMenuOpen ? "Navigation menu" : undefined} tabIndex={-1} className="obs-nav sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200">
         <div className="obs-nav-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
           {/* Brand monogram */}
@@ -96,20 +122,25 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
           {/* Desktop Navigation Links */}
           <nav className="obs-nav-links hidden xl:flex items-center gap-1 2xl:gap-1.5" aria-label="Main navigation">
             {primaryLinks.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
-                onClick={(e) => handleNavClick(e, link.href)}
+                aria-current={isCurrentPage(link.href) ? "page" : undefined}
+                onClick={handleNavClick}
                 className="px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-md transition-colors cursor-pointer"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
-            <details className="obs-nav-more">
+            <details ref={moreRef} className="obs-nav-more" onBlur={(event) => {
+              if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
+                event.currentTarget.open = false;
+              }
+            }}>
               <summary>{isAr ? "المزيد" : "More"}<span aria-hidden="true">+</span></summary>
               <div className="obs-nav-more-panel">
                 {moreLinks.map((link) => (
-                  <a key={link.href} href={link.href} onClick={(event) => handleNavClick(event, link.href)}>{link.label}</a>
+                  <Link key={link.href} href={link.href} onClick={handleNavClick}>{link.label}</Link>
                 ))}
                 <div className="obs-nav-connect">
                   <a href="https://wa.me/201286677999" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp (+201286677999)"><WhatsAppIcon className="w-4 h-4" /><span>WhatsApp</span></a>
@@ -123,11 +154,11 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
           {/* Action Controls */}
           <div className="obs-nav-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Theme Toggle Button (Dark / Light) */}
-            <button
+            <Button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              size="icon"
               title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {theme === "dark" ? (
@@ -135,52 +166,58 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
               ) : (
                 <Moon className="w-4 h-4 text-slate-700 hover:-rotate-12 transition-transform" />
               )}
-            </button>
+            </Button>
 
             {/* Quick Launcher / Command Palette Trigger */}
-            <button
+            <Button
               type="button"
-              onClick={onOpenPalette}
+              onClick={() => openOverlay(onOpenPalette)}
               aria-label="Open command palette"
-              className="obs-nav-command hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
+              aria-haspopup="dialog"
+              size="compact"
+              className="obs-nav-command"
               title={t.nav.quickLauncher}
             >
               <Terminal className="w-3.5 h-3.5 text-sky-500 shrink-0" />
               <span className="text-[10px] text-slate-400 font-normal">Ctrl+K</span>
-            </button>
+            </Button>
 
             {/* Request Service CTA Button */}
             <Link
               href="/services/request"
+              onClick={handleNavClick}
               aria-label={t.nav.requestService || "Request Service"}
-              className="obs-primary-link obs-nav-request flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sky-400"
+              className={buttonClassName({ variant: "primary", size: "compact", className: "obs-nav-request" })}
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span className="obs-nav-request-label">{t.nav.requestService || "Request Service"}</span>
             </Link>
 
             {/* CV / Resume Button */}
-            <button
+            <Button
               type="button"
-              onClick={onOpenCV}
-              className="hidden md:flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg border border-slate-200 dark:border-slate-700 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
+              onClick={() => openOverlay(onOpenCV)}
+              aria-haspopup="dialog"
+              size="compact"
+              className="obs-nav-cv"
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>{t.nav.cv}</span>
-            </button>
+            </Button>
 
             {/* Mobile / Tablet Menu Hamburger */}
-            <button
+            <Button
               type="button"
               ref={menuButtonRef}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls={drawerId}
-              className="obs-nav-menu xl:hidden p-2 rounded-lg text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
+              size="icon"
+              className="obs-nav-menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 text-sky-500" /> : <Menu className="w-5 h-5" />}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -189,48 +226,43 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
           <div id={drawerId} className="obs-nav-drawer xl:hidden absolute top-full left-0 right-0 z-50 overflow-y-auto border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B0F19] shadow-2xl px-4 pt-3 pb-6 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {navLinks.map((link) => (
-                <a
+                <Link
                   key={link.href}
                   href={link.href}
-                  onClick={(e) => handleNavClick(e, link.href)}
+                  aria-current={isCurrentPage(link.href) ? "page" : undefined}
+                  onClick={handleNavClick}
                   className="w-full text-start px-3.5 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-sky-500 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 active:bg-sky-500/10 rounded-lg transition-colors block"
                 >
                   {link.label}
-                </a>
+                </Link>
               ))}
             </div>
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2">
               <Link
                 href="/services/request"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-white bg-sky-500 hover:bg-sky-600 rounded-lg shadow-sm"
+                className={buttonClassName({ variant: "primary" })}
               >
                 <Send className="w-4 h-4" />
                 <span>{t.nav.requestService || "Request a Service"}</span>
               </Link>
               <div className="grid grid-cols-2 gap-2">
-                <button
+                <Button
                   type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenCV();
-                  }}
-                  className="flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  onClick={() => openOverlay(onOpenCV)}
+                  aria-haspopup="dialog"
                 >
                   <FileText className="w-4 h-4" />
                   <span>{t.nav.cv}</span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenPalette();
-                  }}
-                  className="flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  onClick={() => openOverlay(onOpenPalette)}
+                  aria-haspopup="dialog"
                 >
                   <Terminal className="w-4 h-4 text-sky-500" />
                   <span>{t.nav.quickLauncher}</span>
-                </button>
+                </Button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <a
@@ -238,7 +270,7 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 rounded-lg"
+                  className={buttonClassName()}
                 >
                   <WhatsAppIcon className="w-4 h-4 text-emerald-500" />
                   <span>WhatsApp</span>
@@ -246,13 +278,13 @@ export function Navbar({ onOpenCV, onOpenPalette }: NavbarProps) {
                 <a
                   href="tel:+201286677999"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 rounded-lg"
+                  className={buttonClassName()}
                 >
                   <Phone className="w-4 h-4 text-sky-500" />
                   <span>01286677999</span>
                 </a>
               </div>
-              <a href="https://github.com/HossamAhmedSoft" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700" aria-label="GitHub Profile"><GithubIcon className="w-4 h-4" /><span>@HossamAhmedSoft</span></a>
+              <a href="https://github.com/HossamAhmedSoft" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)} className={buttonClassName({ className: "w-full" })} aria-label="GitHub Profile"><GithubIcon className="w-4 h-4" /><span>@HossamAhmedSoft</span></a>
             </div>
           </div>
         )}

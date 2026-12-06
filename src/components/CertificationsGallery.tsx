@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { Button } from "./ui/Button";
 import Image from "next/image";
 import { certificates, Certificate } from "@/data/certificates";
 import { CertificateModal } from "./CertificateModal";
 import { 
-  Award, 
-  Calendar, 
-  CheckCircle2, 
   ShieldCheck, 
-  ExternalLink,
   Eye,
   Filter
 } from "lucide-react";
@@ -56,18 +53,16 @@ export function CertificationsGallery() {
             <span>{isAr ? "الجهة المصدرة:" : "Issuer:"}</span>
           </div>
           {issuers.map((iss) => (
-            <button
+            <Button
               key={iss.key}
               type="button"
               onClick={() => setSelectedIssuer(iss.key)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                selectedIssuer === iss.key
-                  ? "bg-sky-500 text-white shadow-sm shadow-sky-500/25"
-                  : "bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60"
-              }`}
+              variant="filter"
+              size="compact"
+              aria-pressed={selectedIssuer === iss.key}
             >
               {iss.label}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -79,6 +74,7 @@ export function CertificationsGallery() {
               role="button"
               tabIndex={0}
               aria-label={`View certificate for ${isAr ? cert.titleAr : cert.title}`}
+              aria-haspopup="dialog"
               onClick={() => setActiveModalCert(cert)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {

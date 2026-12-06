@@ -7,11 +7,7 @@ import { Hero } from "@/components/Hero";
 import { FireBotCaseStudy } from "@/components/FireBotCaseStudy";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { ServicesSection } from "@/components/ServicesSection";
-import { AIEngineeringSection } from "@/components/AIEngineeringSection";
-import { SkillsMatrix } from "@/components/SkillsMatrix";
 import { ExperienceSection } from "@/components/ExperienceSection";
-import { CertificationsGallery } from "@/components/CertificationsGallery";
-import { EducationSection } from "@/components/EducationSection";
 import { AboutSection } from "@/components/AboutSection";
 import { ContactSection } from "@/components/ContactSection";
 import { Footer } from "@/components/Footer";
@@ -53,36 +49,20 @@ export default function Home() {
       />
 
       {/* Main Page Flow */}
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Hero Section */}
         <Hero onOpenCV={() => setIsCVModalOpen(true)} />
 
         {/* Featured Projects Showcase with Live Search */}
         <ProjectsShowcase />
 
-        {/* Professional Services Catalog */}
-        <ServicesSection />
-
         {/* Signature Case Study: Troy FireBot */}
         <FireBotCaseStudy />
 
-        {/* AI-Assisted Engineering, Prompt Engineering & Workflow Planning */}
-        <AIEngineeringSection />
+        <ServicesSection />
 
-        {/* Evidence-Backed Technical Skills Matrix */}
-        <SkillsMatrix />
-
-        {/* Experience & Community Involvement: GDG NCTU */}
-        <ExperienceSection />
-
-        {/* Verified Certifications & Credentials */}
-        <CertificationsGallery />
-
-        {/* Education & Academic Foundations */}
-        <EducationSection />
-
-        {/* About & Engineering Mindset */}
-        <AboutSection />
+        <AboutSection compact />
+        <ExperienceSection compact />
 
         {/* Contact & Discussion */}
         <ContactSection />

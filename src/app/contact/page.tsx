@@ -2,11 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
+import { buttonClassName } from "@/components/ui/Button";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { ContactSection } from "@/components/ContactSection";
-import { ChevronRight, Mail, Send, ShieldCheck, Clock, MapPin } from "lucide-react";
+import { ChevronRight, Send } from "lucide-react";
 
 const pageUrl = "https://hossamahmedwebsite.vercel.app/contact";
 
@@ -36,7 +37,7 @@ export default function ContactPage() {
 
       <SiteNavigation />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Breadcrumb Header */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -49,33 +50,28 @@ export default function ContactPage() {
         </div>
 
         {/* Hero Section */}
-        <section className="py-12 sm:py-16 text-center max-w-4xl mx-auto px-4 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-            <Clock className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Response Guaranteed Within 24 Business Hours</span>
-          </div>
-
+        <section className="obs-page-intro py-12 sm:py-16 text-center max-w-4xl mx-auto px-4 space-y-4">
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Get in Touch
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Whether you have a software engineering opportunity, require an enterprise backend service, or want to discuss an embedded IoT project, reach out directly or submit an intake brief.
+            Have a project, job opportunity, or question? Contact me directly below. For a project brief, use the request form.
           </p>
 
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
               href="/services/request"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-md shadow-sky-500/25 transition-all"
+              className={buttonClassName({ variant: "primary" })}
             >
-              <span>Open Project Intake Form</span>
+              <span>Start a Project Request</span>
               <Send className="w-4 h-4" />
             </Link>
           </div>
         </section>
 
         {/* Reused Accessible Contact Section */}
-        <ContactSection />
+        <ContactSection isStandalonePage />
       </main>
 
       <Footer />

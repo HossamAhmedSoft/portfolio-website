@@ -11,6 +11,7 @@ import {
   Cpu, 
   Sparkles, 
   ArrowRight, 
+  ArrowLeft,
   CheckCircle2, 
   Layers2, 
   ExternalLink,
@@ -21,6 +22,7 @@ import { servicesCatalog, ServiceCategory } from "@/data/services";
 import { projectExplanations, serviceExplanations } from "@/data/plain-language";
 import { useLanguage } from "./LanguageProvider";
 import { trackEvent } from "@/lib/analytics";
+import { buttonClassName } from "./ui/Button";
 
 interface ServicesSectionProps {
   isStandalonePage?: boolean;
@@ -57,7 +59,7 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
   return (
     <section 
       id="services" 
-      className={`obs-section obs-services py-16 sm:py-24 ${
+      className={`obs-section obs-services py-16 sm:py-24 ${isStandalonePage ? "obs-section--standalone" : ""} ${
         isStandalonePage 
           ? "bg-white dark:bg-[#080B11]" 
           : "bg-slate-50/70 dark:bg-[#0B0F19]/70 border-y border-slate-200 dark:border-slate-800/80"
@@ -66,7 +68,7 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="obs-section-header max-w-3xl mx-auto text-center space-y-4 mb-16">
+        {!isStandalonePage && <div className="obs-section-header max-w-3xl mx-auto text-center space-y-4 mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
             <ShieldCheck className="w-3.5 h-3.5 text-sky-500" />
             <span>{isAr ? "الخدمات" : "Services"}</span>
@@ -78,14 +80,14 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
             {isAr
-              ? "اختار اللي محتاجه: موقع يعرض شغلك، تطبيق ينظم مهامك، أو مساعدة في مشروع موجود. تفاصيل التنفيذ متاحة تحت كل خدمة."
-              : "Choose what you need: a website to show your work, an app to organize it, or help with an existing project. Each service includes more detail below."}
+              ? "موقع يعرض شغلك، نظام ينظم بياناتك، أو تطبيق يجمع أجزاء مشروعك. اختار نقطة البداية المناسبة."
+              : "A website to show your work, a system to organize your data, or an app that brings it together. Choose where to start."}
           </p>
-        </div>
+        </div>}
 
         {/* Services Grid */}
         <div className="obs-service-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-          {servicesCatalog.map((service: ServiceCategory) => {
+          {(isStandalonePage ? servicesCatalog : servicesCatalog.filter((service) => ["website-development", "backend-development", "fullstack-applications"].includes(service.id))).map((service: ServiceCategory) => {
             const localized = isAr ? service.ar : null;
             const title = localized ? localized.name : service.name;
             const description = localized ? localized.shortDescription : service.shortDescription;
@@ -118,7 +120,7 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
                     </p>
                   </div>
 
-                  <details className="obs-disclosure">
+                  {isStandalonePage && <details className="obs-disclosure">
                     <summary>{isAr ? "التفاصيل التقنية وإيه اللي هتستلمه" : "Technical details & what you receive"}<span className="sr-only"> — {explanation?.title ?? title}</span></summary>
                     <div className="obs-disclosure-content space-y-3">
                       <p className="text-sm font-semibold">{title}</p>
@@ -138,10 +140,10 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
                     </ul>
                   </div>
                     </div>
-                  </details>
+                  </details>}
 
                   {/* Example Verified Project Reference */}
-                  {service.suitableProjects.length > 0 && (
+                  {isStandalonePage && service.suitableProjects.length > 0 && (
                     <div className="pt-2">
                       <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 block mb-1">
                         {isAr ? "مشروع مرجعي مشابه:" : "Reference Project:"}
@@ -165,7 +167,7 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
                   <Link
                     href={`/services/request?service=${service.id}`}
                     onClick={() => handleServiceCtaClick(service.id, service.name)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-sm shadow-sky-500/20 hover:shadow-md hover:shadow-sky-500/30 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
+                    className={buttonClassName({ className: "w-full" })}
                   >
                     <span>{isAr ? "طلب هذه الخدمة" : "Request This Service"}</span>
                     <Send className="w-3.5 h-3.5" />
@@ -176,8 +178,13 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
           })}
         </div>
 
+        {!isStandalonePage && <div className="obs-collection-footer">
+          <p>{isAr ? "محتاج قاعدة بيانات، نظام إدارة، أو نموذج إنترنت أشياء؟" : "Need a database, a management system, or an IoT prototype?"}</p>
+          <Link href="/services" className={buttonClassName()}>{isAr ? "استكشف كل الخدمات" : "Explore all services"}{isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}</Link>
+        </div>}
+
         {/* Global CTA Banner */}
-        <div className="obs-service-banner mt-16 p-8 sm:p-10 rounded-3xl bg-gradient-to-r from-sky-500/10 via-blue-500/10 to-indigo-500/10 border border-sky-400/30 dark:border-sky-500/20 text-center space-y-4">
+        {isStandalonePage && <div className="obs-service-banner mt-16 p-8 sm:p-10 rounded-3xl bg-gradient-to-r from-sky-500/10 via-blue-500/10 to-indigo-500/10 border border-sky-400/30 dark:border-sky-500/20 text-center space-y-4">
           <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
             {isAr ? "عندك فكرة ومش عارف تبدأ منين؟" : "Have an Idea and Need Help Getting Started?"}
           </h3>
@@ -189,19 +196,19 @@ export function ServicesSection({ isStandalonePage = false }: ServicesSectionPro
           <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/services/request"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-lg shadow-sky-500/30 hover:shadow-sky-500/40 transition-all transform hover:-translate-y-0.5"
+              className={buttonClassName({ variant: "primary" })}
             >
               <span>{isAr ? "احكيلي عن مشروعك" : "Tell Me About Your Project"}</span>
-              <ArrowRight className="w-4 h-4" />
+               {isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
             </Link>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all"
+              className={buttonClassName()}
             >
               <span>{isAr ? "قنوات التواصل المباشر" : "Direct Contact Channels"}</span>
             </Link>
           </div>
-        </div>
+        </div>}
 
       </div>
     </section>

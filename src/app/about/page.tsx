@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { buttonClassName } from "@/components/ui/Button";
 import Image from "next/image";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import { Footer } from "@/components/Footer";
@@ -9,16 +10,14 @@ import { JsonLd } from "@/components/JsonLd";
 import { 
   ChevronRight, 
   Terminal, 
-  Award, 
-  GraduationCap, 
-  Users, 
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle2,
-  FileText
+  ArrowRight
 } from "lucide-react";
-import { certificates } from "@/data/certificates";
-import { educationHistory } from "@/data/education";
+import { AboutSection } from "@/components/AboutSection";
+import { EducationSection } from "@/components/EducationSection";
+import { AIEngineeringSection } from "@/components/AIEngineeringSection";
+import { SkillsMatrix } from "@/components/SkillsMatrix";
+import { ExperienceSection } from "@/components/ExperienceSection";
+import { CertificationsGallery } from "@/components/CertificationsGallery";
 
 const pageUrl = "https://hossamahmedwebsite.vercel.app/about";
 
@@ -48,7 +47,7 @@ export default function AboutPage() {
 
       <SiteNavigation />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Breadcrumb Header */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -93,14 +92,14 @@ export default function AboutPage() {
               <div className="pt-2 flex flex-wrap gap-3 justify-center md:justify-start">
                 <Link
                   href="/services/request"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 transition-colors shadow-md shadow-sky-500/25"
+                  className={buttonClassName({ variant: "primary" })}
                 >
                   <span>Request a Service</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/projects"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
+                  className={buttonClassName()}
                 >
                   <span>Browse Projects</span>
                 </Link>
@@ -127,37 +126,37 @@ export default function AboutPage() {
                   01
                 </div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Disciplined Type Safety &amp; Clean Architecture</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   Explicit layer boundaries (Controllers, Services, Repositories) and zero type compromises in Java and strict TypeScript.
                 </p>
               </div>
 
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-500 font-bold flex items-center justify-center font-mono text-sm">
+                <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center font-mono text-sm">
                   02
                 </div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Relational Integrity &amp; ACID Guarantees</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   Careful 3NF schema modeling, foreign key constraints, and transactional boundaries over unvalidated data stores.
                 </p>
               </div>
 
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-500 font-bold flex items-center justify-center font-mono text-sm">
+                <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold flex items-center justify-center font-mono text-sm">
                   03
                 </div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Empirical Test Verification</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   Software is only as good as its tests. Automated unit and regression test coverage before deployment.
                 </p>
               </div>
 
               <div className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-500 font-bold flex items-center justify-center font-mono text-sm">
+                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-bold flex items-center justify-center font-mono text-sm">
                   04
                 </div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Transparent Engineering Disclosures</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   Honest distinction between physically verified production systems, academic prototypes, and experimental simulations.
                 </p>
               </div>
@@ -165,105 +164,15 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Education & Academic Credentials */}
-        <section className="py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex items-center gap-3">
-            <GraduationCap className="w-6 h-6 text-sky-500" />
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Academic Foundation &amp; University Education
-            </h2>
-          </div>
+        <AboutSection />
+        <EducationSection />
 
-          <div className="space-y-4">
-            {educationHistory.map((edu, idx) => (
-              <div
-                key={idx}
-                className="p-6 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">{edu.institution}</h3>
-                  <span className="text-xs font-mono text-sky-600 dark:text-sky-400">{edu.period}</span>
-                </div>
-                <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">{edu.degreeOrProgram}</div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{edu.highlights[0]}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Community Leadership: GDG NCTU */}
-        <section className="py-16 bg-slate-50 dark:bg-[#0B0F19]/60 border-t border-slate-200 dark:border-slate-800">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex items-center gap-3">
-              <Users className="w-6 h-6 text-emerald-500" />
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-                Leadership: Google Developer Groups (GDG on Campus NCTU)
-              </h2>
-            </div>
-
-            <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-base font-bold text-slate-900 dark:text-white">
-                  Core Team HR Specialist · Community &amp; Membership Committee
-                </span>
-                <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                  2025 – 2026 Season
-                </span>
-              </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Led membership onboarding, track evaluation procedures, and built the internal Next.js/Supabase GDG operations platform to govern attendance and member performance ledgers across academic technical tracks.
-              </p>
-              <div className="pt-2">
-                <Link
-                  href="/projects/hr-management-platform"
-                  className="text-xs font-semibold text-sky-500 hover:underline inline-flex items-center gap-1"
-                >
-                  <span>Inspect the 17-Module Operations Platform Case Study</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+        <SkillsMatrix />
+        <AIEngineeringSection />
+        <ExperienceSection />
 
         {/* Verified Certifications Section */}
-        <section className="py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex items-center gap-3">
-            <Award className="w-6 h-6 text-amber-500" />
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Verified Certifications &amp; Credentials
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {certificates.map((cert) => (
-              <div
-                key={cert.id}
-                className="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">
-                    {cert.issuer}
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-400">
-                    {cert.date}
-                  </span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-tight">
-                  {cert.title}
-                </h3>
-                {cert.verificationCode && (
-                  <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 block">
-                    Verification: {cert.verificationCode}
-                  </span>
-                )}
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">
-                  {cert.summary}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <CertificationsGallery />
       </main>
 
       <Footer />

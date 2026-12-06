@@ -13,6 +13,9 @@ import {
 import { serviceExplanations } from "@/data/plain-language";
 import { useLanguage } from "./LanguageProvider";
 import { trackEvent } from "@/lib/analytics";
+import { useClipboard } from "@/hooks/useClipboard";
+import { Button, buttonClassName } from "./ui/Button";
+import { createRequestForm, loadRequestDraft, prepareServiceRequest, removeRequestDraft, saveRequestDraft, selectPrimaryService } from "@/lib/serviceRequestDraft";
 import { 
   Check, 
   Copy, 
@@ -20,7 +23,6 @@ import {
   ArrowLeft, 
   CheckCircle2, 
   AlertCircle, 
-  Loader2, 
   Send, 
   ShieldCheck, 
   Clock, 
@@ -37,61 +39,81 @@ export function ServiceRequestWorkflow() {
   const formId = useId();
   const workflowRef = useRef<HTMLDivElement>(null);
   const successRef = useRef<HTMLHeadingElement>(null);
+  const formErrorRef = useRef<HTMLDivElement>(null);
   const focusStepRef = useRef(false);
+  const submittingRef = useRef(false);
+  const clipboard = useClipboard();
   const fieldId = (name: string) => `${formId}-${name}`;
 
   // Active step (1 to 6)
   const [currentStep, setCurrentStep] = useState(1);
 
   // Form State
-  const [formData, setFormData] = useState({
-    primaryService: initialServiceFromUrl,
-    secondaryService: "",
-    projectTitle: "",
-    description: "",
-    projectGoals: "",
-    targetAudience: "",
-    platforms: ["web"] as string[],
-    projectStage: "idea",
-    preferredTechnologies: "",
-    referenceUrl: "",
-    contextualAnswers: {} as Record<string, string>,
-    budgetRange: "undecided",
-    startDate: "",
-    targetDeadline: "",
-    deadlineFlexibility: "flexible",
-    priority: "normal",
-    clientName: "",
-    clientEmail: "",
-    organization: "",
-    preferredCommunication: "email" as "email" | "whatsapp" | "phone",
-    contactHandle: "",
-    countryOrTimezone: "",
-    additionalNotes: "",
-    preferredLanguage: (isAr ? "ar" : "en") as "en" | "ar",
-    referralSource: "",
-    consentGiven: false,
-    website_hp: "", // Honeypot field for bot detection
-  });
+  const [formData, setFormData] = useState(() => createRequestForm(initialServiceFromUrl, isAr ? "ar" : "en"));
+  const [returnToReview, setReturnToReview] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<"empty" | "restored" | "saved" | "invalid" | "unavailable" | "cleared">("empty");
+  const draftStorageRef = useRef<Storage | null>(null);
+  const draftStoppedRef = useRef(false);
+  const initialUrlServiceRef = useRef(validServiceFromUrl);
 
   // UI States
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uncertainSubmission, setUncertainSubmission] = useState<typeof formData | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<{
     reference: string;
     message: string;
     estimatedResponseTime: string;
   } | null>(null);
-  const [copiedRef, setCopiedRef] = useState(false);
-  const [copyError, setCopyError] = useState("");
+  const copiedRef = clipboard.status === "copied";
+  const copyError = clipboard.status === "error"
+    ? (isAr ? "تعذر النسخ. يمكنك تحديد الرقم ونسخه يدويًا." : "Copy unavailable. Select and copy the reference manually.")
+    : "";
   const [previousUrlService, setPreviousUrlService] = useState(serviceFromUrl);
 
   // A changed, valid URL selection updates only this field, preserving the draft.
   if (previousUrlService !== serviceFromUrl) {
     setPreviousUrlService(serviceFromUrl);
-    if (validServiceFromUrl) setFormData((prev) => ({ ...prev, primaryService: validServiceFromUrl }));
+    if (validServiceFromUrl) setFormData((prev) => selectPrimaryService(prev, validServiceFromUrl));
   }
+
+  useEffect(() => {
+    // Storage is only read after hydration; saving waits for the restored state to commit.
+    try {
+      draftStorageRef.current = window.sessionStorage;
+      const draft = loadRequestDraft(draftStorageRef.current, initialUrlServiceRef.current);
+      if (draft.status === "restored") {
+        setFormData(draft.form);
+        setCurrentStep(draft.step);
+      }
+      setDraftStatus(draft.status);
+    } catch {
+      setDraftStatus("unavailable");
+    }
+    setDraftReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady || submitSuccess || draftStoppedRef.current || !draftStorageRef.current) return;
+    const saved = saveRequestDraft(draftStorageRef.current, formData, currentStep, validServiceFromUrl);
+    setDraftStatus((status) => saved ? (status === "restored" ? status : "saved") : "unavailable");
+  }, [draftReady, formData, currentStep, validServiceFromUrl, submitSuccess]);
+
+  const clearDraft = () => {
+    if (submittingRef.current) return;
+    const removed = draftStorageRef.current ? removeRequestDraft(draftStorageRef.current) : false;
+    // Do not immediately recreate the draft that the user just removed.
+    draftStoppedRef.current = true;
+    setFormData(createRequestForm(initialServiceFromUrl, isAr ? "ar" : "en"));
+    setCurrentStep(1);
+    setReturnToReview(false);
+    setErrors({});
+    setUncertainSubmission(null);
+    setDraftStatus(removed ? "cleared" : "unavailable");
+    focusStepRef.current = true;
+  };
 
   useEffect(() => {
     if (submitSuccess) successRef.current?.focus();
@@ -189,40 +211,48 @@ export function ServiceRequestWorkflow() {
   };
 
   const handleNext = () => {
+    if (submittingRef.current) return;
     const nextErrors = getStepErrors(currentStep);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length === 0) {
-      trackEvent("ServiceRequest", "step_advanced", `Step ${currentStep} to ${currentStep + 1}`);
+      const nextStep = returnToReview ? 6 : Math.min(currentStep + 1, 6);
+      trackEvent("ServiceRequest", "step_advanced", `Step ${currentStep} to ${nextStep}`);
       focusStepRef.current = true;
-      setCurrentStep((prev) => Math.min(prev + 1, 6));
+      setCurrentStep(nextStep);
+      setReturnToReview(false);
     } else focusError(nextErrors);
   };
 
   const handleBack = () => {
+    if (submittingRef.current) return;
     setErrors({});
+    if (currentStep === 6) setReturnToReview(true);
     focusStepRef.current = true;
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (submittingRef.current || uncertainSubmission) return;
     if (currentStep < 6) {
       handleNext();
       return;
     }
 
     // Final comprehensive validation
-    for (const step of [1, 2, 4, 5]) {
+    for (const step of [1, 2, 3, 4, 5]) {
       const stepErrors = getStepErrors(step);
       if (Object.keys(stepErrors).length) {
         setErrors(stepErrors);
+        setReturnToReview(true);
         setCurrentStep(step);
         focusError(stepErrors);
         return;
       }
     }
 
+    submittingRef.current = true;
+    const submittedPayload = prepareServiceRequest(formData);
     setIsSubmitting(true);
     setErrors({});
 
@@ -232,12 +262,14 @@ export function ServiceRequestWorkflow() {
       const res = await fetch("/api/services/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submittedPayload),
       });
 
       const data = await res.json();
 
-      if (res.ok && data.success) {
+      if (res.ok && data.success && typeof data.reference === "string" && data.reference) {
+        draftStoppedRef.current = true;
+        if (draftStorageRef.current && !removeRequestDraft(draftStorageRef.current)) setDraftStatus("unavailable");
         trackEvent("ServiceRequest", "submission_success", data.reference);
         setSubmissionResult({
           reference: data.reference,
@@ -246,28 +278,18 @@ export function ServiceRequestWorkflow() {
         });
         setSubmitSuccess(true);
       } else {
+        // A server failure or an unexpected success response may follow a save.
+        if (res.status >= 500 || res.ok) throw new Error("Submission outcome unknown");
         trackEvent("ServiceRequest", "submission_error", data.error || "Failed");
         setErrors({ form: data.error || "Submission failed. Please try again." });
+        requestAnimationFrame(() => formErrorRef.current?.focus());
       }
-    } catch (err) {
-      console.error(err);
-      setErrors({ form: "Network error occurred. Please verify your connection or contact directly via WhatsApp." });
+    } catch {
+      setUncertainSubmission(submittedPayload);
+      requestAnimationFrame(() => formErrorRef.current?.focus());
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
-    }
-  };
-
-  const handleCopyReference = async () => {
-    if (submissionResult?.reference) {
-      try {
-        await navigator.clipboard.writeText(submissionResult.reference);
-        setCopyError("");
-        setCopiedRef(true);
-        setTimeout(() => setCopiedRef(false), 2500);
-      } catch {
-        setCopiedRef(false);
-        setCopyError(isAr ? "تعذر النسخ. يمكنك تحديد الرقم ونسخه يدويًا." : "Copy unavailable. Select and copy the reference manually.");
-      }
     }
   };
 
@@ -290,6 +312,11 @@ export function ServiceRequestWorkflow() {
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto">
               {submissionResult.message}
             </p>
+            {draftStatus === "unavailable" && (
+              <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+                {isAr ? "تعذر الوصول إلى المسودة المؤقتة في هذا المتصفح. أغلق علامة التبويب لإنهاء جلستها." : "This browser could not access the temporary draft. Close this tab to end its session."}
+              </p>
+            )}
           </div>
 
           {/* Reference Box */}
@@ -301,15 +328,16 @@ export function ServiceRequestWorkflow() {
               <span className="text-xl sm:text-2xl font-mono font-extrabold text-sky-600 dark:text-sky-400">
                 {submissionResult.reference}
               </span>
-              <button
+              <Button
                 type="button"
-                onClick={handleCopyReference}
-                className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-sky-500 transition-colors"
+                onClick={() => void clipboard.copy(submissionResult.reference)}
+                disabled={clipboard.status === "copying"}
+                size="icon"
                 title="Copy Reference Code"
                 aria-label="Copy Reference Code"
               >
                 {copiedRef ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-              </button>
+              </Button>
             </div>
             {copiedRef && (
               <span role="status" className="text-xs text-emerald-500 font-mono block">
@@ -322,7 +350,7 @@ export function ServiceRequestWorkflow() {
           {/* SLA & Direct Follow-up */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-start max-w-lg mx-auto pt-2">
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1">
-              <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
+              <span className="obs-muted text-xs font-mono flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-sky-500" />
                 <span>{isAr ? "زمن المراجعة المتوقع" : "Expected Response Time"}</span>
               </span>
@@ -332,7 +360,7 @@ export function ServiceRequestWorkflow() {
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1">
-              <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
+              <span className="obs-muted text-xs font-mono flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                 <span>{isAr ? "متابعة الحالة" : "Request Lookup"}</span>
               </span>
@@ -349,7 +377,7 @@ export function ServiceRequestWorkflow() {
           <div className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap justify-center gap-3">
             <Link
               href="/"
-              className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 transition-all shadow-md shadow-sky-500/20"
+              className={buttonClassName({ variant: "primary" })}
             >
               {isAr ? "العودة للرئيسية" : "Return to Homepage"}
             </Link>
@@ -359,7 +387,7 @@ export function ServiceRequestWorkflow() {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-6 py-2.5 rounded-xl text-sm font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-all"
+              className={buttonClassName()}
             >
               {isAr ? "متابعة فورية عبر واتساب" : "Direct WhatsApp Notification"}
             </a>
@@ -379,10 +407,78 @@ export function ServiceRequestWorkflow() {
     { num: 6, title: isAr ? "المراجعة والإرسال" : "Review & Submit" },
   ];
 
+  const serviceTitle = (id: string) => {
+    const service = servicesCatalog.find((item) => item.id === id);
+    return serviceExplanations[id]?.[isAr ? "ar" : "en"].title ?? (isAr ? service?.ar.name : service?.name) ?? id;
+  };
+  const choiceLabel = (choices: { id: string; label: string; labelAr: string }[], value: string) => {
+    const choice = choices.find((item) => item.id === value);
+    return choice ? (isAr ? choice.labelAr : choice.label) : value;
+  };
+  const reviewSections: { step: number; title: string; answers: [string, string][] }[] = [
+    { step: 1, title: isAr ? "الخدمة" : "Service", answers: [
+      [isAr ? "الخدمة الأساسية" : "Primary service", selectedServiceTitle],
+      [isAr ? "الخدمة الإضافية" : "Secondary service", formData.secondaryService ? serviceTitle(formData.secondaryService) : ""],
+    ] },
+    { step: 2, title: isAr ? "نطاق المشروع" : "Scope", answers: [
+      [isAr ? "عنوان المشروع" : "Project title", formData.projectTitle],
+      [isAr ? "وصف المشروع" : "Description", formData.description],
+      [isAr ? "الأهداف والميزات" : "Features & goals", formData.projectGoals],
+      [isAr ? "الجمهور المستهدف" : "Target audience", formData.targetAudience],
+      [isAr ? "مرحلة المشروع" : "Project stage", choiceLabel(projectStages, formData.projectStage)],
+      [isAr ? "المنصات" : "Platforms", formData.platforms.map((id) => choiceLabel(projectPlatforms, id)).join(", ") || (isAr ? "غير محدد" : "Not specified")],
+      [isAr ? "التقنيات المفضلة" : "Preferred technologies", formData.preferredTechnologies],
+      [isAr ? "الرابط المرجعي" : "Reference URL", formData.referenceUrl],
+      ...selectedService.contextualQuestions.map((question): [string, string] => [question.label, formData.contextualAnswers[question.id] || ""]),
+    ] },
+    { step: 3, title: isAr ? "الميزانية والجدول الزمني" : "Budget & schedule", answers: [
+      [isAr ? "الميزانية" : "Budget", choiceLabel(budgetRanges, formData.budgetRange)],
+      [isAr ? "تاريخ البدء" : "Desired start date", formData.startDate],
+      [isAr ? "الموعد النهائي" : "Completion deadline", formData.targetDeadline],
+      [isAr ? "مرونة الموعد" : "Deadline flexibility", choiceLabel([
+        { id: "flexible", label: "Flexible (Quality prioritized)", labelAr: "مرن (الأولوية للجودة الهندسية)" },
+        { id: "moderate", label: "Moderate (Within +/- 2 weeks)", labelAr: "معتدل (ضمن أسبوعين إضافيين)" },
+        { id: "strict", label: "Strict / Hard Deadline", labelAr: "صارم (موعد حرج لا يقبل التأخير)" },
+      ], formData.deadlineFlexibility)],
+      [isAr ? "الأولوية" : "Priority", choiceLabel(priorityLevels, formData.priority)],
+    ] },
+    { step: 4, title: isAr ? "بيانات التواصل" : "Contact", answers: [
+      [isAr ? "الاسم" : "Full name", formData.clientName],
+      [isAr ? "البريد الإلكتروني" : "Email", formData.clientEmail],
+      [isAr ? "الشركة أو المؤسسة" : "Organization", formData.organization],
+      [isAr ? "وسيلة التواصل" : "Preferred communication", choiceLabel([
+        { id: "email", label: "Email", labelAr: "البريد الإلكتروني" },
+        { id: "whatsapp", label: "WhatsApp", labelAr: "واتساب" },
+        { id: "phone", label: "Direct Phone Call", labelAr: "مكالمة هاتفية" },
+      ], formData.preferredCommunication)],
+      [isAr ? "رقم الهاتف أو الحساب" : "Phone / contact handle", formData.contactHandle],
+      [isAr ? "الدولة أو المنطقة الزمنية" : "Country / timezone", formData.countryOrTimezone],
+    ] },
+    { step: 5, title: isAr ? "الملاحظات والموافقة" : "Notes & consent", answers: [
+      [isAr ? "ملاحظات إضافية" : "Additional notes", formData.additionalNotes],
+      [isAr ? "اللغة المفضلة" : "Preferred language", formData.preferredLanguage === "ar" ? "العربية (Arabic)" : "English"],
+      [isAr ? "مصدر التعرف على الموقع" : "Referral source", formData.referralSource],
+      [isAr ? "الموافقة على الخصوصية" : "Privacy consent", formData.consentGiven
+        ? (isAr ? "أوافق على معالجة مواصفات المشروع وبيانات التواصل لدراسة هذا الطلب والرد عليه وفق إشعار الخصوصية." : "I consent to processing my project specifications and contact details to evaluate and reply to this request under the Privacy Notice.")
+        : (isAr ? "لم يتم منح الموافقة" : "Consent has not been given")],
+    ] },
+  ];
+
+  const editStep = (step: number) => {
+    if (submittingRef.current) return;
+    if (currentStep === 6) setReturnToReview(true);
+    setErrors({});
+    focusStepRef.current = true;
+    setCurrentStep(step);
+  };
+
   return (
     <div ref={workflowRef} className="obs-request-workflow max-w-4xl mx-auto px-4 py-8 sm:py-12">
       {/* Progress Stepper Bar */}
       <div className="mb-10">
+        <p className="sm:hidden mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300" aria-live="polite" aria-atomic="true">
+          {isAr ? `الخطوة ${currentStep} من 6: ${stepTitles[currentStep - 1].title}` : `Step ${currentStep} of 6: ${stepTitles[currentStep - 1].title}`}
+        </p>
         <div className="obs-request-stepper grid grid-cols-6 gap-2 sm:gap-3 text-center" aria-label={isAr ? "خطوات الطلب" : "Request steps"}>
           {stepTitles.map((step) => {
             const isActive = currentStep === step.num;
@@ -393,11 +489,11 @@ export function ServiceRequestWorkflow() {
                 key={step.num}
                 type="button"
                 onClick={() => {
-                  if (step.num < currentStep) { setErrors({}); focusStepRef.current = true; setCurrentStep(step.num); }
+                  if (step.num < currentStep) editStep(step.num);
                 }}
                 aria-label={`${step.num}. ${step.title}`}
                 aria-current={isActive ? "step" : undefined}
-                disabled={step.num > currentStep}
+                disabled={isSubmitting || step.num >= currentStep}
                 className={`flex flex-col items-center gap-1.5 p-2 rounded-xl text-xs transition-all ${
                   isActive
                     ? "text-sky-600 dark:text-sky-400 font-bold"
@@ -434,16 +530,47 @@ export function ServiceRequestWorkflow() {
         </div>
       </div>
 
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-300">
+        <div className="space-y-1 flex-1 min-w-0">
+          <p>{isAr ? "تُحفظ مسودة مؤقتة في جلسة علامة التبويب هذه فقط، دون الموافقة على الخصوصية." : "A temporary draft is saved in this tab's session only, without privacy consent."}</p>
+          <p role="status" aria-atomic="true">
+            {draftStatus === "restored" ? (isAr ? "تمت استعادة المسودة. يرجى تأكيد الموافقة مجدداً قبل الإرسال." : "Draft restored. Confirm privacy consent again before submitting.")
+              : draftStatus === "unavailable" ? (isAr ? "التخزين المؤقت غير متاح. يمكنك المتابعة، لكن قد لا تُستعاد إجاباتك عند إعادة التحميل." : "Temporary storage is unavailable. You can continue, but your answers may not survive a reload.")
+              : draftStatus === "invalid" ? (isAr ? "تعذر استعادة المسودة القديمة. ابدأ طلباً جديداً." : "The previous draft could not be restored. Start a new request.")
+              : draftStatus === "cleared" ? (isAr ? "تم مسح المسودة وبدء طلب جديد." : "Draft cleared. A new request is ready.")
+              : draftStatus === "saved" ? (isAr ? "تم حفظ المسودة المؤقتة." : "Temporary draft saved.") : ""}
+          </p>
+        </div>
+        <Button type="button" size="compact" onClick={clearDraft} disabled={!draftReady || isSubmitting}>
+          {isAr ? "مسح المسودة والبدء من جديد" : "Clear draft & start over"}
+        </Button>
+      </div>
+
       {/* General Form Error Banner */}
       {errors.form && (
-        <div role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-center gap-3 text-sm">
+        <div ref={formErrorRef} tabIndex={-1} role="alert" className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-center gap-3 text-sm">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{errors.form}</span>
         </div>
       )}
 
+      {uncertainSubmission && (
+        <div ref={formErrorRef} tabIndex={-1} role="alert" className="mb-6 p-5 rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/40 space-y-3">
+          <p className="font-semibold">{isAr ? "لم نتمكن من تأكيد نتيجة الإرسال" : "We could not confirm the submission outcome"}</p>
+          <p className="text-sm leading-relaxed">{isAr
+            ? `قد يكون طلب «${uncertainSubmission.projectTitle}» وصل بالفعل. بياناتك محفوظة في هذه الصفحة. يُفضّل التواصل للتأكد قبل المحاولة مرة أخرى، لأن الإعادة قد تنشئ طلبًا مكررًا.`
+            : `Your request for “${uncertainSubmission.projectTitle}” may already have been received. Your draft is still on this page. Please follow up before retrying; another submission could create a duplicate.`}</p>
+          <div className="flex flex-wrap gap-2">
+            <a href={`https://wa.me/201286677999?text=${encodeURIComponent(`Hello Hossam, could you confirm whether my project request for ${uncertainSubmission.projectTitle} was received? The submission result was not confirmed.`)}`} target="_blank" rel="noopener noreferrer" className={buttonClassName({ variant: "primary" })}>
+              {isAr ? "التأكد عبر واتساب" : "Confirm via WhatsApp"}
+            </a>
+            <Button onClick={() => setUncertainSubmission(null)}>{isAr ? "فهمت احتمال التكرار — إتاحة إعادة المحاولة" : "I understand the duplicate risk — enable retry"}</Button>
+          </div>
+        </div>
+      )}
+
       {/* Multi-step Container Card */}
-      <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="p-6 sm:p-10 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-8">
+      <form onSubmit={handleSubmit} onChangeCapture={() => { draftStoppedRef.current = false; }} onClickCapture={() => { if (!submitSuccess) draftStoppedRef.current = false; }} inert={!draftReady || isSubmitting || undefined} noValidate aria-busy={!draftReady || isSubmitting} className="p-6 sm:p-10 rounded-3xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-xl space-y-8">
         
         {/* Invisible Honeypot Field */}
         <div style={{ display: "none" }} aria-hidden="true">
@@ -485,7 +612,7 @@ export function ServiceRequestWorkflow() {
                     id={service.id === servicesCatalog[0].id ? fieldId("primaryService") : undefined}
                     aria-pressed={isSelected}
                     aria-describedby={errors.primaryService ? fieldId("primaryService-error") : undefined}
-                    onClick={() => setFormData({ ...formData, primaryService: service.id })}
+                    onClick={() => setFormData((draft) => selectPrimaryService(draft, service.id))}
                     className={`p-4 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
                         ? "border-sky-500 bg-sky-50/50 dark:bg-sky-950/40 ring-2 ring-sky-400/40"
@@ -651,20 +778,17 @@ export function ServiceRequestWorkflow() {
                 {projectPlatforms.map((p) => {
                   const isChecked = formData.platforms.includes(p.id);
                   return (
-                    <button
+                    <Button
                       key={p.id}
                       type="button"
                       aria-pressed={isChecked}
                       onClick={() => handlePlatformToggle(p.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
-                        isChecked
-                          ? "bg-sky-500 text-white border-sky-400"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                      }`}
+                      variant="filter"
+                      size="compact"
                     >
                       {isChecked && <Check className="w-3 h-3" />}
                       <span>{isAr ? p.labelAr : p.label}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -1135,51 +1259,25 @@ export function ServiceRequestWorkflow() {
               </p>
             </div>
 
-            {/* Summary Review Grid */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-4 text-xs sm:text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "الخدمة الأساسية" : "Primary Service"}</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{selectedServiceTitle}</span>
-                </div>
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "عنوان المشروع" : "Project Title"}</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{formData.projectTitle || "—"}</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase mb-1">{isAr ? "وصف المشروع" : "Project Summary"}</span>
-                <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{formData.description || "—"}</p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "الميزانية" : "Budget Bracket"}</span>
-                  <span className="font-medium text-slate-900 dark:text-white">
-                    {budgetRanges.find((b) => b.id === formData.budgetRange)?.label || formData.budgetRange}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "الأولوية" : "Priority"}</span>
-                  <span className="font-medium capitalize text-slate-900 dark:text-white">{formData.priority}</span>
-                </div>
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "المنصات" : "Platforms"}</span>
-                  <span className="font-medium text-slate-900 dark:text-white">{formData.platforms.join(", ") || "Web"}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "الاسم" : "Client Name"}</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{formData.clientName}</span>
-                </div>
-                <div>
-                  <span className="text-slate-600 dark:text-slate-400 block font-mono text-xs uppercase">{isAr ? "البريد الإلكتروني" : "Client Email"}</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{formData.clientEmail}</span>
-                </div>
-              </div>
+            <div className="space-y-4">
+              {reviewSections.map((section) => (
+                <section key={section.step} aria-labelledby={fieldId(`review-${section.step}`)} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 id={fieldId(`review-${section.step}`)} className="font-bold text-slate-900 dark:text-white">{section.title}</h3>
+                    <Button type="button" size="compact" onClick={() => editStep(section.step)} disabled={isSubmitting} aria-label={isAr ? `تعديل ${section.title}` : `Edit ${section.title}`}>
+                      {isAr ? "تعديل" : "Edit"}
+                    </Button>
+                  </div>
+                  <dl className="space-y-3">
+                    {section.answers.filter(([, value]) => value.trim()).map(([label, value]) => (
+                      <div key={label} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-1 sm:gap-4">
+                        <dt className="text-slate-600 dark:text-slate-400">{label}</dt>
+                        <dd className="min-w-0 text-slate-900 dark:text-white whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
             </div>
 
             {/* SLA Notice */}
@@ -1197,37 +1295,36 @@ export function ServiceRequestWorkflow() {
         {/* Action Controls Navigation */}
         <div className="obs-request-actions pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-3 items-center justify-between">
           {currentStep > 1 ? (
-            <button
+            <Button
               type="button"
               onClick={handleBack}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{isAr ? "السابق" : "Previous"}</span>
-            </button>
+            </Button>
           ) : (
             <div />
           )}
 
           {currentStep < 6 ? (
-            <button
+            <Button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-sky-500 hover:bg-sky-600 shadow-md shadow-sky-500/20 transition-all cursor-pointer"
+              variant="primary"
             >
-              <span>{isAr ? "التالي" : "Next Step"}</span>
+              <span>{returnToReview ? (isAr ? "حفظ والعودة للمراجعة" : "Save & return to review") : (isAr ? "التالي" : "Next Step")}</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Button>
           ) : (
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-8 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer disabled:opacity-50"
+            <Button
+                type="submit"
+              loading={isSubmitting}
+              disabled={Boolean(uncertainSubmission)}
+              variant="primary"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>{isAr ? "جاري المعالجة والإرسال..." : "Submitting Request..."}</span>
                 </>
               ) : (
@@ -1236,7 +1333,7 @@ export function ServiceRequestWorkflow() {
                   <span>{isAr ? "تأكيد إرسال طلب المشروع" : "Confirm & Submit Project Request"}</span>
                 </>
               )}
-            </button>
+            </Button>
           )}
         </div>
       </form>
